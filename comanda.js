@@ -24,11 +24,12 @@
   /* ---------- utilitare ---------- */
   const esc = (t) => (typeof escapeHTML === 'function' ? escapeHTML(t) : String(t));
 
-  /* lista de produse pentru <select>, grupată pe categorii */
+  /* lista de produse pentru <select>, grupată pe categorii
+     (produsele cu stoc epuizat nu apar în listă) */
   const optiuniProduse = () =>
     CATEGORIES.map(
       (c) => `<optgroup label="${esc(categoryName(c))}">
-        ${PRODUCTS.filter((p) => p.category === c.id)
+        ${PRODUCTS.filter((p) => p.category === c.id && (typeof inStock !== 'function' || inStock(p)))
           .map((p) => `<option value="${p.id}">${esc(productName(p))}</option>`)
           .join('')}
       </optgroup>`
@@ -117,6 +118,7 @@
         <div><dt>Transport</dt><dd data-total="transport">0,00 lei</dd></div>
         <div class="order-totals__total"><dt>Total</dt><dd data-total="total">0,00 lei</dd></div>
       </dl>
+      <p class="order-form__small order-form__vat">Prețul include TVA</p>
       <p class="order-form__small">Transport 15 lei, gratuit pentru comenzi peste 300 lei.</p>
 
       <div class="order-client">
@@ -134,7 +136,7 @@
       <div class="field order-check">
         <label class="order-check__label">
           <input type="checkbox" id="order-gdpr">
-          <span>Sunt de acord cu prelucrarea datelor pentru procesarea comenzii.</span>
+          <span>${typeof acordTermeniMarkup === 'function' ? acordTermeniMarkup() : 'Sunt de acord cu prelucrarea datelor pentru procesarea comenzii.'}</span>
         </label>
         <p class="field__error" aria-live="polite"></p>
       </div>

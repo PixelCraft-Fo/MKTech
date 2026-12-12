@@ -65,6 +65,10 @@
       <div class="product-grid" id="featured-grid"></div>
     </section>
 
+    <!-- Spot video „Descoperă MKTech”: apare DOAR dacă în script.js → CONFIG.videoYoutubeId
+         este completat ID-ul video-ului de pe YouTube. Cât timp e gol, secțiunea nu apare deloc. -->
+    <div id="video-slot"></div>
+
     <section class="trust container" aria-label="De ce să cumperi de la MKTech">
       <ul class="trust-list">
         <li class="trust-item">
@@ -101,6 +105,7 @@
 
   <!-- Footer: generat din script.js (secțiunea 5); link-urile social media → CONFIG.social -->
   <div id="site-footer"></div>
+  <script src="config.js"></script>
   <script src="script.js"></script>
 </body>
 </html>

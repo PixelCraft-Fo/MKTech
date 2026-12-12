@@ -43,16 +43,78 @@
       </form>
     </div>
 
+    <!-- Filtre și sortare: se aplică pe loc, fără reîncărcarea paginii (script.js → initCatalogPage).
+         Linkurile produse.html#monitoare etc. deschid pagina cu categoria respectivă selectată. -->
+    <section class="catalog-filters" aria-label="Filtre și sortare">
+      <button class="btn btn--outline catalog-filters__toggle" type="button" aria-expanded="false" aria-controls="catalog-filters-panel">
+        <span data-icon="filter"></span> <span>Filtre</span> <span class="catalog-filters__badge" data-filter-badge hidden></span>
+      </button>
+
+      <form class="catalog-filters__panel" id="catalog-filters-panel" novalidate>
+        <div class="filter-field">
+          <label class="filter-field__label" for="filter-cat">Categorie</label>
+          <select class="input filter-field__control" id="filter-cat">
+            <option value="">Toate</option>
+            <option value="monitoare">Monitoare</option>
+            <option value="periferice">Periferice</option>
+            <option value="unitati">Unități</option>
+            <option value="laptopuri">Laptopuri</option>
+            <option value="consumabile">Consumabile și rechizite</option>
+          </select>
+        </div>
+
+        <fieldset class="filter-field filter-field--price">
+          <legend class="filter-field__label">Preț (lei)</legend>
+          <div class="filter-price">
+            <input class="input filter-field__control" id="filter-min" type="number" inputmode="numeric" min="0" step="1" placeholder="Minim" aria-label="Preț minim (lei)">
+            <span class="filter-price__sep" aria-hidden="true">–</span>
+            <input class="input filter-field__control" id="filter-max" type="number" inputmode="numeric" min="0" step="1" placeholder="Maxim" aria-label="Preț maxim (lei)">
+          </div>
+        </fieldset>
+
+        <div class="filter-checks">
+          <label class="filter-check"><input type="checkbox" id="filter-sale"> <span>Doar la reducere</span></label>
+          <label class="filter-check"><input type="checkbox" id="filter-stock"> <span>Doar în stoc</span></label>
+        </div>
+
+        <div class="filter-field">
+          <label class="filter-field__label" for="filter-sort">Sortare</label>
+          <select class="input filter-field__control" id="filter-sort">
+            <option value="rec">Recomandate</option>
+            <option value="asc">Preț crescător</option>
+            <option value="desc">Preț descrescător</option>
+            <option value="az">Nume A–Z</option>
+          </select>
+        </div>
+      </form>
+
+      <div class="catalog-filters__bar">
+        <p class="catalog-filters__count" data-filter-count role="status" aria-live="polite">30 produse găsite</p>
+        <button class="link-btn" type="button" data-filter-reset>Resetează filtrele</button>
+      </div>
+    </section>
+
     <div class="catalog-summary" id="catalog-summary" role="status" hidden></div>
 
     <div id="catalog-empty" hidden>
       <div class="empty-state">
         <span class="empty-state__icon"><span data-icon="search"></span></span>
         <h2 class="empty-state__title">Niciun produs găsit</h2>
-        <p class="empty-state__text">Nu am găsit produse pentru „<span data-empty-query></span>”. Verifică ortografia sau încearcă un termen mai general.</p>
-        <button class="btn btn--primary btn--lg" type="button" data-clear-filter>Afișează toate produsele</button>
+        <p class="empty-state__text">Niciun produs nu corespunde filtrelor.</p>
+        <button class="btn btn--primary btn--lg" type="button" data-filter-reset>Resetează filtrele</button>
       </div>
     </div>
+
+    <!-- Listă unică, folosită doar când sortezi după preț/nume fără o categorie aleasă
+         (cardurile sunt mutate aici din secțiunile de mai jos și puse înapoi la „Recomandate”) -->
+    <section class="catalog-section" id="catalog-toate" aria-labelledby="catalog-toate-title" hidden>
+      <div class="catalog-section__head">
+        <span class="catalog-section__icon"><span data-icon="filter"></span></span>
+        <h2 class="catalog-section__title" id="catalog-toate-title">Toate produsele</h2>
+        <span class="catalog-section__count" data-category-count>30 produse</span>
+      </div>
+      <div class="product-grid" data-sorted-grid></div>
+    </section>
 
     <!-- Cardurile din fiecare categorie sunt generate din script.js (catalogul PRODUCTS) -->
     <section class="catalog-section" id="monitoare" aria-labelledby="monitoare-title">
@@ -102,6 +164,7 @@
   </main>
 
   <div id="site-footer"></div>
+  <script src="config.js"></script>
   <script src="script.js"></script>
 </body>
 </html>

@@ -104,7 +104,7 @@
     else if (!TELEFON_RO.test(tel)) erori.telefon = 'Numărul de telefon nu este valid (ex. 0712 345 678).';
 
     if (!adresa || adresa.trim().length < 5) erori.adresa = 'Completează adresa de livrare.';
-    if (!acord) erori.acord = 'Bifează acordul pentru prelucrarea datelor.';
+    if (!acord) erori.acord = 'Bifează acordul cu Termenii și condițiile și cu Politica de confidențialitate.';
     return erori;
   }
 

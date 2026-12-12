@@ -25,34 +25,32 @@
     <!-- Cele două organigrame, una lângă alta, fiecare cu titlul ei deasupra.
          Ordinea de mai jos (titlu, imagine, titlu, imagine) este și ordinea de pe telefon.
          Click pe oricare organigramă o deschide mărită.
-         ROBERT: imagini/organigrama-echipa.png o adaugi tu (organigrama cu pozele colegilor);
-         până atunci, în locul ei apare un bloc gri cu „Imagine în curând”. -->
+         imagini/organigrama-echipa.png (organigrama cu pozele colegilor): cât timp fișierul
+         nu există, titlul și caseta ei nu apar deloc, iar organigrama firmei ocupă tot rândul. -->
     <section class="section org-section" aria-labelledby="org-title">
       <div class="org-pair">
-        <div class="org-pair__head">
+        <div class="org-pair__head" data-org="echipa">
           <span class="eyebrow">Echipa</span>
           <h2 class="section-title" id="team-title">Oamenii din spatele MKTech</h2>
           <p class="section-subtitle">MKTech este condusă de o echipă de 28 de elevi ai clasei a XI-a A.</p>
         </div>
-        <figure class="org-pair__item">
+        <figure class="org-pair__item" data-org="echipa">
           <button class="org-pair__frame" type="button" data-zoom="imagini/organigrama-echipa.png"
-            data-zoom-alt="Organigrama echipei MKTech cu membrii">
-            <span class="org-pair__soon">Imagine în curând</span>
-            <img src="imagini/organigrama-echipa.png" alt="Organigrama echipei MKTech cu membrii" loading="lazy" onerror="zoomImageFallback(this)">
+            data-zoom-alt="Organigrama echipei MKTech cu membrii" data-zoom-remove='[data-org="echipa"]'>
+            <img src="imagini/organigrama-echipa.png" alt="Organigrama echipei MKTech cu membrii" width="1600" height="1000" onerror="zoomImageFallback(this)">
           </button>
           <figcaption class="org-pair__caption">Organigrama echipei, cu membrii</figcaption>
         </figure>
 
-        <div class="org-pair__head">
+        <div class="org-pair__head" data-org="firma">
           <span class="eyebrow">Structura firmei</span>
           <h1 class="section-title" id="org-title">Organigramă</h1>
           <p class="section-subtitle">Echipa și structura organizatorică a firmei MKTech.</p>
         </div>
-        <figure class="org-pair__item">
+        <figure class="org-pair__item" data-org="firma">
           <button class="org-pair__frame" type="button" data-zoom="imagini/organigrama.png"
-            data-zoom-alt="Organigrama firmei MK Tech S.R.L.">
-            <span class="org-pair__soon">Imagine în curând</span>
-            <img src="imagini/organigrama.png" alt="Organigrama firmei MK Tech S.R.L." loading="lazy" onerror="zoomImageFallback(this)">
+            data-zoom-alt="Organigrama firmei MK Tech S.R.L." data-zoom-remove='[data-org="firma"]'>
+            <img src="imagini/organigrama.png" alt="Organigrama firmei MK Tech S.R.L." width="1080" height="578" onerror="zoomImageFallback(this)">
           </button>
           <figcaption class="org-pair__caption">Organigrama firmei MK Tech S.R.L.</figcaption>
         </figure>
@@ -63,6 +61,7 @@
   </main>
 
   <div id="site-footer"></div>
+  <script src="config.js"></script>
   <script src="script.js"></script>
 </body>
 </html>

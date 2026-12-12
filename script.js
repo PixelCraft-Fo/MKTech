@@ -5,7 +5,7 @@
    Vanilla JS, fără librării externe.
 
    CUPRINS
-   1.  Configurare (link-uri social media, folder imagini, formular contact)
+   1.  Configurare (link-uri social media, spot video, folder imagini, formular contact)
    1B. Date de completat de Robert (organigramă, noutăți, data actualizării)
    1C. Limbi și traducere (RO / EN / ES / DE) + dicționarul UI_DICT
    2.  Categorii & catalog produse (nume și descrieri în 4 limbi)
@@ -17,6 +17,8 @@
    8.  Pagini: index, produse, produs, coș, favorite, cont, contact,
        organigramă (despre), noutăți, listă de prețuri
    9.  Pornire
+   10. Stoc, TVA, Supabase (mesaje, recenzii, newsletter), spot video,
+       întrebări frecvente, asistent virtual
    ===================================================================== */
 
 'use strict';
@@ -30,23 +32,35 @@ const CONFIG = {
   imageFolder: 'imagini/',
 
   /* ✏️ LINK-URI SOCIAL MEDIA (apar în footer, pe toate paginile).
-     Înlocuiește valorile '#TODO-...' cu link-urile reale, de ex.:
-     instagram: 'https://www.instagram.com/mktech.fe/' */
+     Lipește linkul complet al paginii, care începe cu https://, de ex.:
+       instagram: 'https://www.instagram.com/numele_paginii/',
+     În footer apar DOAR iconițele care au un link real (care începe cu https://).
+     Cât timp o valoare rămâne goală (''), iconița ei nu apare deloc.
+     Dacă toate trei sunt goale, blocul cu social media dispare complet.
+     Linkurile se deschid într-un tab nou. */
   social: {
-    instagram: '#TODO-link-instagram',
-    tiktok: '#TODO-link-tiktok',
-    facebook: '#TODO-link-facebook',
+    instagram: '',
+    tiktok: '',
+    facebook: '',
   },
 
-  /* ✏️ FORMULAR DE CONTACT (contact.html)
-     Site-ul e static (fără server), deci NU poate trimite singur emailuri.
-     Momentan formularul doar validează datele și afișează un mesaj de succes simulat.
-     Ca să primești mesajele reale pe email:
+  /* ✏️ SPOT VIDEO (pagina principală, secțiunea „Descoperă MKTech”)
+     Pune aici DOAR ID-ul video-ului de pe YouTube, între ghilimele.
+     ID-ul e partea de după „v=” din link:
+       https://www.youtube.com/watch?v=dQw4w9WgXcQ  →  videoYoutubeId: 'dQw4w9WgXcQ'
+     (merge și din linkul scurt https://youtu.be/dQw4w9WgXcQ — tot ce e după „youtu.be/”).
+     Cât timp rămâne gol (''), secțiunea video nu apare deloc pe site. */
+  videoYoutubeId: '',
+
+  /* ✏️ FORMULAR DE CONTACT (contact.html, „Trimite-ne un mesaj”)
+     Fiecare mesaj se salvează în Supabase, în tabela „mesaje” (vezi supabase-final.sql);
+     îl vezi în Supabase → Table Editor → mesaje.
+     OPȚIONAL — ca mesajele să-ți vină și pe email, prin Formspree:
        1. Intră pe https://formspree.io și fă-ți un cont gratuit.
        2. Apasă „New form”, dă-i un nume (ex. „Contact MKTech”) și emailul unde vrei mesajele.
        3. Copiază endpoint-ul primit, arată ca: https://formspree.io/f/abcdwxyz
        4. Lipește-l mai jos, între ghilimele: contactFormEndpoint: 'https://formspree.io/f/abcdwxyz'
-     Atât — codul de mai jos (funcția initContactPage) trimite automat mesajele acolo. */
+     Dacă rămâne gol (''), mesajele se salvează doar în Supabase. */
   contactFormEndpoint: '',
 
   /* Cantitatea maximă dintr-un produs care poate fi pusă în coș */
@@ -77,7 +91,7 @@ const CONFIG = {
    ATENȚIE: se schimbă DOAR manual, de aici. Site-ul e static (fără server),
    deci nu se actualizează singur. Modific-o de fiecare dată când schimbi
    ceva important pe site (produse, prețuri, texte, poze). */
-const ULTIMA_ACTUALIZARE = '10 octombrie 2026';
+const ULTIMA_ACTUALIZARE = '12 decembrie 2026';
 
 /* ✏️ DATELE DE IDENTIFICARE ALE FIRMEI — apar în footer (pe toate paginile) și pe contact.html.
    Le modifici o singură dată, de aici.
@@ -154,7 +168,7 @@ const ORGANIGRAMA = {
    ROBERT: completează aici știrile — câte un obiect { } pentru fiecare.
    - `data`    → data afișată pe card (ex. 'Octombrie 2026'); data_en / data_es / data_de = traducerile
    - `imagine` → numele fișierului din folderul „imagini” (dacă lipsește poza,
-                 apare un bloc gri cu „Imagine în curând”)
+                 cardul apare cu un antet decorativ în culorile firmei)
    - `titlu` și `text` → conținutul știrii, în română
    - traduceri: titlu_en / text_en, titlu_es / text_es, titlu_de / text_de
      (dacă lipsesc, se afișează automat varianta în română)
@@ -901,20 +915,6 @@ Object.assign(UI_DICT, {
   'Scrie mesajul tău aici…': ['Write your message here…', 'Escribe tu mensaje aquí…', 'Schreibe deine Nachricht hier…'],
   'Mesajul trebuie să aibă cel puțin 10 caractere.': ['The message must be at least 10 characters long.', 'El mensaje debe tener al menos 10 caracteres.', 'Die Nachricht muss mindestens 10 Zeichen lang sein.'],
   'Trimite mesajul': ['Send message', 'Enviar mensaje', 'Nachricht senden'],
-  'Formular demonstrativ.': ['Demo form.', 'Formulario de demostración.', 'Demo-Formular.'],
-  'Mesajele nu sunt încă trimise pe email — formularul verifică datele și afișează o confirmare simulată.': [
-    'Messages are not sent by email yet — the form checks the data and shows a simulated confirmation.',
-    'Los mensajes todavía no se envían por correo: el formulario comprueba los datos y muestra una confirmación simulada.',
-    'Nachrichten werden noch nicht per E-Mail gesendet — das Formular prüft die Daten und zeigt eine simulierte Bestätigung.',
-  ],
-  'Mulțumim,': ['Thank you,', '¡Gracias,', 'Danke,'],
-  'Mesajul tău a fost completat corect.': ['Your message was filled in correctly.', 'Tu mensaje se ha rellenado correctamente.', 'Deine Nachricht wurde korrekt ausgefüllt.'],
-  'Simulare:': ['Simulation:', 'Simulación:', 'Simulation:'],
-  'formularul nu este încă conectat la un serviciu de email, deci mesajul nu a fost trimis.': [
-    'the form is not yet connected to an email service, so the message was not sent.',
-    'el formulario aún no está conectado a un servicio de correo, por lo que el mensaje no se ha enviado.',
-    'das Formular ist noch nicht mit einem E-Mail-Dienst verbunden, daher wurde die Nachricht nicht gesendet.',
-  ],
   'Mesajul tău a fost trimis. Îți vom răspunde cât mai curând.': [
     'Your message has been sent. We will reply as soon as possible.',
     'Tu mensaje ha sido enviado. Te responderemos lo antes posible.',
@@ -1140,9 +1140,247 @@ Object.assign(UI_DICT, {
   'Alb': ['White', 'Blanco', 'Weiß'],
 });
 
+/* ----- Varianta finală: politici, FAQ, stoc, TVA, filtre, recenzii, newsletter, asistent ----- */
+Object.assign(UI_DICT, {
+  'Informații': ['Information', 'Información', 'Informationen'],
+  'Termeni și condiții': ['Terms and Conditions', 'Términos y condiciones', 'AGB'],
+  'Livrare și retur': ['Delivery and Returns', 'Envío y devoluciones', 'Lieferung und Rückgabe'],
+  'Confidențialitate (GDPR)': ['Privacy (GDPR)', 'Privacidad (RGPD)', 'Datenschutz (DSGVO)'],
+  'Confidențialitate': ['Privacy', 'Privacidad', 'Datenschutz'],
+  'Întrebări frecvente': ['FAQ', 'Preguntas frecuentes', 'Häufige Fragen'],
+  'Întrebările frecvente': ['Frequently Asked Questions', 'Preguntas frecuentes', 'Häufigen Fragen'],
+  'Politica de confidențialitate': ['Privacy Policy', 'Política de privacidad', 'Datenschutzerklärung'],
+  'Termenii și condițiile': ['Terms and Conditions', 'Términos y condiciones', 'Allgemeinen Geschäftsbedingungen'],
+  'Sunt de acord cu': ['I agree to the', 'Acepto los', 'Ich akzeptiere die'],
+  'și cu': ['and the', 'y la', 'und die'],
+  'Bifează acordul cu Termenii și condițiile și cu Politica de confidențialitate.': ['Please accept the Terms and Conditions and the Privacy Policy.', 'Acepta los Términos y condiciones y la Política de privacidad.', 'Bitte akzeptiere die AGB und die Datenschutzerklärung.'],
+  'Ultima actualizare: 12 decembrie 2026': ['Last updated: 12 December 2026', 'Última actualización: 12 de diciembre de 2026', 'Letzte Aktualisierung: 12. Dezember 2026'],
+  'Luni – Vineri, 08:00 – 14:00': ['Monday – Friday, 08:00 – 14:00', 'Lunes – Viernes, 08:00 – 14:00', 'Montag – Freitag, 08:00 – 14:00'],
+  'Politici comerciale': ['Store policies', 'Políticas comerciales', 'Geschäftsrichtlinien'],
+  'Alte politici': ['Other policies', 'Otras políticas', 'Weitere Richtlinien'],
+  'F.E. MKTech S.R.L. este o firmă de exercițiu (proiect educațional, rețeaua ROCT).': ['F.E. MKTech S.R.L. is a training company (an educational project in the ROCT network).', 'F.E. MKTech S.R.L. es una empresa de prácticas (proyecto educativo de la red ROCT).', 'F.E. MKTech S.R.L. ist eine Übungsfirma (ein Bildungsprojekt im ROCT-Netzwerk).'],
+  'În stoc': ['In stock', 'En stock', 'Auf Lager'],
+  'Stoc limitat': ['Limited stock', 'Stock limitado', 'Nur noch wenige'],
+  'Stoc epuizat': ['Out of stock', 'Agotado', 'Ausverkauft'],
+  'TVA inclus': ['VAT incl.', 'IVA incl.', 'inkl. MwSt.'],
+  'Prețul include TVA': ['Price includes VAT', 'El precio incluye IVA', 'Preis inkl. MwSt.'],
+  'Acești termeni se aplică tuturor comenzilor plasate pe site-ul MKTech. Prin plasarea unei comenzi, confirmi că i-ai citit și ești de acord cu ei.': ['These terms apply to all orders placed on the MKTech website. By placing an order, you confirm that you have read and agree to them.', 'Estos términos se aplican a todos los pedidos realizados en la web de MKTech. Al hacer un pedido, confirmas que los has leído y que estás de acuerdo con ellos.', 'Diese Bedingungen gelten für alle Bestellungen auf der MKTech-Website. Mit deiner Bestellung bestätigst du, dass du sie gelesen hast und ihnen zustimmst.'],
+  '1. Cine suntem': ['1. Who we are', '1. Quiénes somos', '1. Wer wir sind'],
+  'Site-ul este administrat de F.E. MKTech S.R.L., firmă de exercițiu înregistrată în rețeaua ROCT. Firma funcționează ca proiect educațional, realizat de elevii clasei a XI-a A a Colegiului Economic „Mihail Kogălniceanu” din Focșani.': ['The website is run by F.E. MKTech S.R.L., a training company registered in the ROCT network. The company is an educational project run by the students of class 11 A at the “Mihail Kogălniceanu” Economic College in Focșani.', 'La web está gestionada por F.E. MKTech S.R.L., empresa de prácticas registrada en la red ROCT. La empresa es un proyecto educativo realizado por los alumnos de 11.º A del Colegio Económico «Mihail Kogălniceanu» de Focșani.', 'Die Website wird von der F.E. MKTech S.R.L. betrieben, einer im ROCT-Netzwerk registrierten Übungsfirma. Die Firma ist ein Bildungsprojekt der Schülerinnen und Schüler der Klasse 11 A des Wirtschaftskollegs „Mihail Kogălniceanu“ in Focșani.'],
+  'Programul nostru este de luni până vineri, între 08:00 și 14:00.': ['Our opening hours are Monday to Friday, from 08:00 to 14:00.', 'Nuestro horario es de lunes a viernes, de 08:00 a 14:00.', 'Unsere Öffnungszeiten sind Montag bis Freitag, von 08:00 bis 14:00 Uhr.'],
+  '2. Cum se plasează o comandă': ['2. How to place an order', '2. Cómo hacer un pedido', '2. So bestellst du'],
+  'Poți comanda în două feluri:': ['You can order in two ways:', 'Puedes hacer el pedido de dos maneras:', 'Du kannst auf zwei Arten bestellen:'],
+  'din coș: adaugi produsele în coș, completezi datele de livrare și apeși „Plasează comanda”;': ['from the cart: add the products to the cart, fill in the delivery details and press “Place order”;', 'desde el carrito: añades los productos al carrito, rellenas los datos de entrega y pulsas «Realizar pedido»;', 'über den Warenkorb: Produkte in den Warenkorb legen, Lieferdaten ausfüllen und auf „Bestellung aufgeben“ klicken;'],
+  'din formularul de comandă de pe pagina Contact: alegi produsele și cantitățile, apoi completezi datele tale.': ['from the order form on the Contact page: choose the products and quantities, then fill in your details.', 'desde el formulario de pedido de la página Contacto: eliges los productos y las cantidades y después rellenas tus datos.', 'über das Bestellformular auf der Kontaktseite: Produkte und Mengen auswählen und dann deine Daten eingeben.'],
+  'La comandă îți cerem numele, adresa de email, telefonul și adresa de livrare. Comanda se trimite doar după ce bifezi acordul cu acești termeni și cu Politica de confidențialitate.': ['When you order, we ask for your name, email address, phone number and delivery address. The order is only sent after you accept these terms and the Privacy Policy.', 'Al hacer el pedido te pedimos el nombre, el correo electrónico, el teléfono y la dirección de entrega. El pedido solo se envía después de aceptar estos términos y la Política de privacidad.', 'Bei der Bestellung fragen wir nach Name, E-Mail-Adresse, Telefonnummer und Lieferadresse. Die Bestellung wird erst gesendet, wenn du diese Bedingungen und die Datenschutzerklärung akzeptierst.'],
+  '3. Confirmarea comenzii': ['3. Order confirmation', '3. Confirmación del pedido', '3. Bestellbestätigung'],
+  'După trimitere, comanda primește un număr de forma MK-AAAALLZZ-XXXX, afișat pe ecran. Îți trimitem și un email de confirmare cu produsele comandate, totalul și datele de livrare. Dacă nu găsești emailul, verifică folderul Spam sau scrie-ne.': ['Once sent, the order gets a number in the format MK-YYYYMMDD-XXXX, shown on screen. We also send you a confirmation email with the ordered products, the total and the delivery details. If you cannot find the email, check your Spam folder or write to us.', 'Una vez enviado, el pedido recibe un número con el formato MK-AAAAMMDD-XXXX, que se muestra en pantalla. También te enviamos un correo de confirmación con los productos, el total y los datos de entrega. Si no encuentras el correo, revisa la carpeta de spam o escríbenos.', 'Nach dem Absenden erhält die Bestellung eine Nummer im Format MK-JJJJMMTT-XXXX, die auf dem Bildschirm angezeigt wird. Außerdem senden wir dir eine Bestätigungs-E-Mail mit den Produkten, der Gesamtsumme und den Lieferdaten. Wenn du die E-Mail nicht findest, sieh im Spam-Ordner nach oder schreib uns.'],
+  '4. Prețuri': ['4. Prices', '4. Precios', '4. Preise'],
+  'Toate prețurile de pe site sunt exprimate în lei (RON) și includ TVA. Prețul plătit este cel afișat în momentul plasării comenzii.': ['All prices on the website are in lei (RON) and include VAT. The price you pay is the one shown when you place the order.', 'Todos los precios de la web están en lei (RON) e incluyen el IVA. El precio que pagas es el que se muestra al hacer el pedido.', 'Alle Preise auf der Website sind in Lei (RON) angegeben und enthalten die MwSt. Es gilt der Preis, der bei der Bestellung angezeigt wird.'],
+  'Prețurile produselor la reducere sunt afișate alături de prețul vechi, tăiat. Ofertele sunt valabile în limita stocului disponibil.': ['Discounted products show the old price crossed out next to the new one. Offers are valid while stocks last.', 'Los productos rebajados muestran el precio anterior tachado junto al nuevo. Las ofertas son válidas hasta agotar existencias.', 'Bei reduzierten Produkten wird der alte Preis durchgestrichen neben dem neuen angezeigt. Die Angebote gelten, solange der Vorrat reicht.'],
+  '5. Transport și livrare': ['5. Shipping and delivery', '5. Transporte y entrega', '5. Versand und Lieferung'],
+  'Costul transportului este de 15 lei.': ['Shipping costs 15 lei.', 'El transporte cuesta 15 lei.', 'Der Versand kostet 15 Lei.'],
+  'Transportul este gratuit pentru comenzile peste 300 lei (valoarea produselor, înainte de aplicarea cuponului).': ['Shipping is free for orders over 300 lei (the value of the products, before the coupon is applied).', 'El transporte es gratuito para pedidos superiores a 300 lei (valor de los productos, antes de aplicar el cupón).', 'Der Versand ist kostenlos für Bestellungen über 300 Lei (Warenwert vor Abzug des Gutscheins).'],
+  'Termenul de livrare este de 2–5 zile lucrătoare de la confirmarea comenzii.': ['Delivery takes 2–5 working days from order confirmation.', 'El plazo de entrega es de 2–5 días laborables desde la confirmación del pedido.', 'Die Lieferzeit beträgt 2–5 Werktage ab der Bestellbestätigung.'],
+  'Mai multe detalii:': ['More details:', 'Más detalles:', 'Mehr Details:'],
+  '6. Plata': ['6. Payment', '6. Pago', '6. Zahlung'],
+  'Plata se face ramburs, la livrare, sau prin ordin de plată. Nu cerem și nu salvăm date de card pe site.': ['Payment is cash on delivery or by bank transfer. We do not ask for or store card details on the website.', 'El pago se realiza contra reembolso, en la entrega, o por transferencia bancaria. No pedimos ni guardamos datos de tarjetas en la web.', 'Die Zahlung erfolgt per Nachnahme bei Lieferung oder per Überweisung. Wir fragen keine Kartendaten ab und speichern keine auf der Website.'],
+  '7. Cupoane de reducere': ['7. Discount coupons', '7. Cupones de descuento', '7. Rabattgutscheine'],
+  'Cupoanele se câștigă jucând mini-jocurile de pe pagina Joacă și câștigă.': ['Coupons are won by playing the mini-games on the Play and win page.', 'Los cupones se ganan jugando a los minijuegos de la página Juega y gana.', 'Gutscheine gewinnst du mit den Minispielen auf der Seite Spielen und gewinnen.'],
+  'Se poate folosi un singur cupon pe comandă.': ['Only one coupon can be used per order.', 'Solo se puede usar un cupón por pedido.', 'Pro Bestellung kann nur ein Gutschein eingelöst werden.'],
+  'Unele cupoane se aplică doar peste o valoare minimă a comenzii (de exemplu, minimum 200 lei). Condiția este afișată împreună cu cuponul.': ['Some coupons only apply above a minimum order value (for example, at least 200 lei). The condition is shown together with the coupon.', 'Algunos cupones solo se aplican a partir de un importe mínimo de pedido (por ejemplo, 200 lei como mínimo). La condición se muestra junto con el cupón.', 'Manche Gutscheine gelten erst ab einem Mindestbestellwert (zum Beispiel ab 200 Lei). Die Bedingung wird zusammen mit dem Gutschein angezeigt.'],
+  'Reducerea se aplică valorii produselor, iar cuponul „Transport gratuit” anulează costul transportului.': ['The discount applies to the value of the products, and the “Free shipping” coupon removes the shipping cost.', 'El descuento se aplica al valor de los productos, y el cupón «Envío gratis» elimina el coste del transporte.', 'Der Rabatt gilt für den Warenwert, der Gutschein „Kostenloser Versand“ erlässt die Versandkosten.'],
+  'Cupoanele nu se transformă în bani, nu se schimbă pe alte produse și nu se cumulează.': ['Coupons cannot be exchanged for cash or other products and cannot be combined.', 'Los cupones no se canjean por dinero ni por otros productos y no son acumulables.', 'Gutscheine können nicht in Geld oder andere Produkte umgetauscht und nicht kombiniert werden.'],
+  '8. Garanția produselor': ['8. Product warranty', '8. Garantía de los productos', '8. Produktgarantie'],
+  'Toate produsele beneficiază de garanție conform legii. Durata garanției comerciale este trecută în descrierea fiecărui produs, acolo unde producătorul o oferă (de exemplu, 24 sau 36 de luni).': ['All products come with a warranty as required by law. The length of the commercial warranty is given in each product description where the manufacturer offers one (for example, 24 or 36 months).', 'Todos los productos tienen garantía conforme a la ley. La duración de la garantía comercial figura en la descripción de cada producto cuando el fabricante la ofrece (por ejemplo, 24 o 36 meses).', 'Alle Produkte haben eine gesetzliche Garantie. Die Dauer der Herstellergarantie steht in der Beschreibung des jeweiligen Produkts, sofern der Hersteller eine anbietet (zum Beispiel 24 oder 36 Monate).'],
+  'Pe lângă garanția comercială, beneficiezi și de garanția legală de conformitate, prevăzută de legislația privind protecția consumatorilor.': ['In addition to the commercial warranty, you also have the legal guarantee of conformity provided by consumer protection law.', 'Además de la garantía comercial, cuentas con la garantía legal de conformidad prevista por la legislación de protección del consumidor.', 'Zusätzlich zur Herstellergarantie hast du die gesetzliche Gewährleistung nach dem Verbraucherschutzrecht.'],
+  '9. Dreptul de retur': ['9. Right of return', '9. Derecho de devolución', '9. Rückgaberecht'],
+  'Ai dreptul să returnezi produsele în 14 zile de la primire, fără să spui motivul.': ['You have the right to return products within 14 days of receiving them, without giving a reason.', 'Tienes derecho a devolver los productos en un plazo de 14 días desde la recepción, sin indicar el motivo.', 'Du kannst Produkte innerhalb von 14 Tagen nach Erhalt ohne Angabe von Gründen zurückgeben.'],
+  'Pașii sunt descriși pe pagina': ['The steps are described on the page', 'Los pasos se describen en la página', 'Die Schritte stehen auf der Seite'],
+  '10. Reclamații și contact': ['10. Complaints and contact', '10. Reclamaciones y contacto', '10. Reklamationen und Kontakt'],
+  'Pentru orice reclamație sau întrebare despre o comandă, scrie-ne la mktech2026@yahoo.com sau sună-ne la 0237 212 544, de luni până vineri, între 08:00 și 14:00. Menționează numărul comenzii, ca să te putem ajuta mai repede.': ['For any complaint or question about an order, write to us at mktech2026@yahoo.com or call us on 0237 212 544, Monday to Friday, from 08:00 to 14:00. Please include your order number so we can help you faster.', 'Para cualquier reclamación o pregunta sobre un pedido, escríbenos a mktech2026@yahoo.com o llámanos al 0237 212 544, de lunes a viernes, de 08:00 a 14:00. Indica el número de pedido para que podamos ayudarte más rápido.', 'Bei Reklamationen oder Fragen zu einer Bestellung schreib uns an mktech2026@yahoo.com oder ruf uns unter 0237 212 544 an, Montag bis Freitag, von 08:00 bis 14:00 Uhr. Gib bitte die Bestellnummer an, damit wir dir schneller helfen können.'],
+  '11. Protecția datelor': ['11. Data protection', '11. Protección de datos', '11. Datenschutz'],
+  'Modul în care folosim datele tale este explicat în': ['How we use your data is explained in the', 'El uso que hacemos de tus datos se explica en la', 'Wie wir deine Daten verwenden, erklärt die'],
+  '12. Modificarea termenilor': ['12. Changes to these terms', '12. Cambios en los términos', '12. Änderungen der Bedingungen'],
+  'Putem actualiza acești termeni. Versiunea în vigoare este cea publicată pe această pagină, cu data ultimei actualizări afișată sus.': ['We may update these terms. The version in force is the one published on this page, with the date of the last update shown at the top.', 'Podemos actualizar estos términos. La versión vigente es la publicada en esta página, con la fecha de la última actualización indicada arriba.', 'Wir können diese Bedingungen aktualisieren. Es gilt die auf dieser Seite veröffentlichte Fassung; das Datum der letzten Aktualisierung steht oben.'],
+  'Aici găsești tot ce trebuie să știi despre livrarea comenzilor și despre returnarea produselor.': ['Here you will find everything you need to know about order delivery and product returns.', 'Aquí encontrarás todo lo que necesitas saber sobre la entrega de pedidos y la devolución de productos.', 'Hier findest du alles Wichtige zur Lieferung von Bestellungen und zur Rückgabe von Produkten.'],
+  '1. Livrarea': ['1. Delivery', '1. Entrega', '1. Lieferung'],
+  'Pragul de 300 lei se calculează la valoarea produselor, înainte de aplicarea cuponului. Coletul este livrat la adresa completată în comandă. Te rugăm să verifici coletul la primire.': ['The 300 lei threshold is based on the value of the products, before the coupon is applied. The parcel is delivered to the address given in the order. Please check the parcel when you receive it.', 'El umbral de 300 lei se calcula sobre el valor de los productos, antes de aplicar el cupón. El paquete se entrega en la dirección indicada en el pedido. Revisa el paquete al recibirlo.', 'Die Grenze von 300 Lei bezieht sich auf den Warenwert vor Abzug des Gutscheins. Das Paket wird an die in der Bestellung angegebene Adresse geliefert. Bitte prüfe das Paket bei Erhalt.'],
+  '2. Dreptul de retragere în 14 zile': ['2. 14-day right of withdrawal', '2. Derecho de desistimiento en 14 días', '2. 14-tägiges Widerrufsrecht'],
+  'Conform OUG nr. 34/2014, ai dreptul să te retragi din contract în 14 zile de la data la care ai primit produsul, fără să spui motivul și fără penalități.': ['Under Romanian Government Emergency Ordinance no. 34/2014, you have the right to withdraw from the contract within 14 days of receiving the product, without giving a reason and without penalties.', 'Según la Ordenanza de Urgencia del Gobierno rumano n.º 34/2014, tienes derecho a desistir del contrato en un plazo de 14 días desde que recibiste el producto, sin indicar el motivo y sin penalizaciones.', 'Nach der rumänischen Dringlichkeitsverordnung Nr. 34/2014 kannst du innerhalb von 14 Tagen nach Erhalt des Produkts ohne Angabe von Gründen und ohne Strafgebühren vom Vertrag zurücktreten.'],
+  '3. Condiții pentru retur': ['3. Return conditions', '3. Condiciones de devolución', '3. Rückgabebedingungen'],
+  'Produsul se returnează în starea în care l-ai primit, cu toate accesoriile, manualele și ambalajul original.': ['The product must be returned in the condition you received it, with all accessories, manuals and the original packaging.', 'El producto se devuelve en el estado en que lo recibiste, con todos los accesorios, manuales y el embalaje original.', 'Das Produkt wird in dem Zustand zurückgegeben, in dem du es erhalten hast, mit allem Zubehör, den Anleitungen und der Originalverpackung.'],
+  'Produsul nu trebuie să fie deteriorat sau folosit altfel decât pentru a-i verifica funcționarea.': ['The product must not be damaged or used for anything other than checking that it works.', 'El producto no debe estar dañado ni haberse usado más que para comprobar su funcionamiento.', 'Das Produkt darf nicht beschädigt oder über das Prüfen der Funktion hinaus benutzt worden sein.'],
+  'Costul transportului pentru returnare este suportat de client, cu excepția produselor defecte sau greșite.': ['The customer pays the return shipping cost, except for faulty or wrong products.', 'El coste del envío de la devolución corre a cargo del cliente, salvo en el caso de productos defectuosos o equivocados.', 'Die Kosten für die Rücksendung trägt der Kunde, außer bei defekten oder falsch gelieferten Produkten.'],
+  '4. Cum ceri un retur': ['4. How to request a return', '4. Cómo solicitar una devolución', '4. So beantragst du eine Rückgabe'],
+  'Trimite un email la mktech2026@yahoo.com, cu numărul comenzii (de forma MK-AAAALLZZ-XXXX) și produsele pe care vrei să le returnezi.': ['Send an email to mktech2026@yahoo.com with your order number (in the format MK-YYYYMMDD-XXXX) and the products you want to return.', 'Envía un correo a mktech2026@yahoo.com con el número de pedido (con el formato MK-AAAAMMDD-XXXX) y los productos que quieres devolver.', 'Schick eine E-Mail an mktech2026@yahoo.com mit der Bestellnummer (im Format MK-JJJJMMTT-XXXX) und den Produkten, die du zurückgeben möchtest.'],
+  'Îți răspundem cu pașii pentru trimiterea coletului.': ['We reply with the steps for sending the parcel.', 'Te respondemos con los pasos para enviar el paquete.', 'Wir antworten dir mit den Schritten für den Versand des Pakets.'],
+  'După ce primim și verificăm produsul, îți restituim banii.': ['Once we receive and check the product, we refund your money.', 'Cuando recibimos y revisamos el producto, te devolvemos el dinero.', 'Sobald wir das Produkt erhalten und geprüft haben, erstatten wir dir das Geld.'],
+  '5. Restituirea banilor': ['5. Refunds', '5. Reembolso', '5. Rückerstattung'],
+  'Banii se restituie în cel mult 14 zile de la data la care ne-ai anunțat că returnezi produsul, prin transfer bancar. Putem amâna restituirea până primim produsul înapoi.': ['The money is refunded by bank transfer within 14 days of the day you told us you are returning the product. We may delay the refund until we receive the product back.', 'El dinero se devuelve por transferencia bancaria en un plazo máximo de 14 días desde que nos comunicaste la devolución. Podemos retrasar el reembolso hasta recibir el producto.', 'Das Geld wird innerhalb von 14 Tagen ab deiner Rückgabemitteilung per Überweisung erstattet. Wir können die Erstattung zurückhalten, bis wir das Produkt zurückerhalten haben.'],
+  '6. Produse defecte sau greșite': ['6. Faulty or wrong products', '6. Productos defectuosos o equivocados', '6. Defekte oder falsche Produkte'],
+  'Dacă ai primit un produs defect, deteriorat sau diferit de cel comandat, scrie-ne la mktech2026@yahoo.com cu numărul comenzii și, dacă poți, o fotografie. Îți înlocuim produsul sau îți restituim banii, după cum preferi. În acest caz, costul transportului este suportat de noi.': ['If you received a faulty, damaged or different product from the one you ordered, write to us at mktech2026@yahoo.com with your order number and, if possible, a photo. We will replace the product or refund your money, whichever you prefer. In this case, we pay the shipping cost.', 'Si has recibido un producto defectuoso, dañado o distinto del que pediste, escríbenos a mktech2026@yahoo.com con el número de pedido y, si puedes, una foto. Te cambiamos el producto o te devolvemos el dinero, como prefieras. En este caso, el transporte corre de nuestra cuenta.', 'Wenn du ein defektes, beschädigtes oder anderes als das bestellte Produkt erhalten hast, schreib uns an mktech2026@yahoo.com mit der Bestellnummer und, wenn möglich, einem Foto. Wir tauschen das Produkt um oder erstatten dir das Geld, ganz wie du möchtest. In diesem Fall übernehmen wir die Versandkosten.'],
+  '7. Întrebări': ['7. Questions', '7. Preguntas', '7. Fragen'],
+  'Ai o întrebare despre livrare sau retur? Scrie-ne la mktech2026@yahoo.com sau sună-ne la 0237 212 544, de luni până vineri, între 08:00 și 14:00.': ['Do you have a question about delivery or returns? Write to us at mktech2026@yahoo.com or call us on 0237 212 544, Monday to Friday, from 08:00 to 14:00.', '¿Tienes alguna pregunta sobre la entrega o la devolución? Escríbenos a mktech2026@yahoo.com o llámanos al 0237 212 544, de lunes a viernes, de 08:00 a 14:00.', 'Hast du eine Frage zu Lieferung oder Rückgabe? Schreib uns an mktech2026@yahoo.com oder ruf uns unter 0237 212 544 an, Montag bis Freitag, von 08:00 bis 14:00 Uhr.'],
+  'Respectăm datele tale personale. Mai jos explicăm, pe scurt, ce date colectăm, de ce, unde le păstrăm și ce drepturi ai, conform Regulamentului (UE) 2016/679 (GDPR).': ['We respect your personal data. Below we briefly explain what data we collect, why, where we keep it and what rights you have under Regulation (EU) 2016/679 (GDPR).', 'Respetamos tus datos personales. A continuación explicamos brevemente qué datos recogemos, por qué, dónde los guardamos y qué derechos tienes según el Reglamento (UE) 2016/679 (RGPD).', 'Wir respektieren deine personenbezogenen Daten. Hier erklären wir kurz, welche Daten wir erheben, warum, wo wir sie speichern und welche Rechte du nach der Verordnung (EU) 2016/679 (DSGVO) hast.'],
+  '1. Cine răspunde de date': ['1. Who is responsible for the data', '1. Responsable de los datos', '1. Verantwortlicher'],
+  'Operatorul datelor este F.E. MKTech S.R.L. Pentru orice întrebare despre datele tale, scrie-ne la mktech2026@yahoo.com.': ['The data controller is F.E. MKTech S.R.L. For any question about your data, write to us at mktech2026@yahoo.com.', 'El responsable del tratamiento es F.E. MKTech S.R.L. Para cualquier pregunta sobre tus datos, escríbenos a mktech2026@yahoo.com.', 'Verantwortlich für die Daten ist die F.E. MKTech S.R.L. Bei Fragen zu deinen Daten schreib uns an mktech2026@yahoo.com.'],
+  '2. Ce date colectăm': ['2. What data we collect', '2. Qué datos recogemos', '2. Welche Daten wir erheben'],
+  'La comenzi: numele (sau denumirea firmei), emailul, telefonul, adresa de livrare, observațiile tale și produsele comandate.': ['For orders: your name (or company name), email, phone number, delivery address, your notes and the products ordered.', 'En los pedidos: el nombre (o razón social), el correo, el teléfono, la dirección de entrega, tus observaciones y los productos pedidos.', 'Bei Bestellungen: Name (oder Firmenname), E-Mail, Telefonnummer, Lieferadresse, deine Anmerkungen und die bestellten Produkte.'],
+  'La formularul de contact: numele, emailul și mesajul tău.': ['For the contact form: your name, email and message.', 'En el formulario de contacto: el nombre, el correo y tu mensaje.', 'Beim Kontaktformular: Name, E-Mail und deine Nachricht.'],
+  'La newsletter: adresa de email.': ['For the newsletter: your email address.', 'En el boletín: la dirección de correo.', 'Beim Newsletter: deine E-Mail-Adresse.'],
+  'La recenzii: numele afișat, nota (1–5 stele) și textul recenziei. Recenziile sunt publice, pe pagina produsului.': ['For reviews: the displayed name, the rating (1–5 stars) and the review text. Reviews are public, on the product page.', 'En las reseñas: el nombre mostrado, la valoración (1–5 estrellas) y el texto. Las reseñas son públicas, en la página del producto.', 'Bei Bewertungen: der angezeigte Name, die Note (1–5 Sterne) und der Text. Bewertungen sind öffentlich auf der Produktseite sichtbar.'],
+  '3. De ce folosim datele': ['3. Why we use the data', '3. Para qué usamos los datos', '3. Wofür wir die Daten verwenden'],
+  'Comenzile: ca să procesăm și să livrăm comanda și să îți trimitem confirmarea pe email.': ['Orders: to process and deliver the order and send you the confirmation email.', 'Pedidos: para procesar y entregar el pedido y enviarte la confirmación por correo.', 'Bestellungen: um die Bestellung zu bearbeiten, zu liefern und dir die Bestätigung per E-Mail zu senden.'],
+  'Mesajele: ca să îți răspundem.': ['Messages: to reply to you.', 'Mensajes: para responderte.', 'Nachrichten: um dir zu antworten.'],
+  'Newsletterul: ca să îți trimitem noutăți și oferte, doar dacă ți-ai dat acordul. Acordul poate fi retras oricând.': ['Newsletter: to send you news and offers, only if you have given your consent. You can withdraw your consent at any time.', 'Boletín: para enviarte novedades y ofertas, solo si has dado tu consentimiento. Puedes retirarlo en cualquier momento.', 'Newsletter: um dir Neuigkeiten und Angebote zu senden, nur mit deiner Einwilligung. Du kannst sie jederzeit widerrufen.'],
+  'Recenziile: ca să le afișăm pe pagina produsului, pentru ceilalți vizitatori.': ['Reviews: to show them on the product page for other visitors.', 'Reseñas: para mostrarlas en la página del producto a otros visitantes.', 'Bewertungen: um sie anderen Besuchern auf der Produktseite zu zeigen.'],
+  'Nu vindem și nu închiriem datele tale și nu le folosim pentru publicitate.': ['We do not sell or rent your data and we do not use it for advertising.', 'No vendemos ni alquilamos tus datos y no los usamos para publicidad.', 'Wir verkaufen oder vermieten deine Daten nicht und nutzen sie nicht für Werbung.'],
+  '4. Unde se stochează datele': ['4. Where the data is stored', '4. Dónde se guardan los datos', '4. Wo die Daten gespeichert werden'],
+  'Comenzile, mesajele, abonările la newsletter și recenziile se salvează în baza de date Supabase.': ['Orders, messages, newsletter sign-ups and reviews are saved in the Supabase database.', 'Los pedidos, los mensajes, las suscripciones al boletín y las reseñas se guardan en la base de datos Supabase.', 'Bestellungen, Nachrichten, Newsletter-Anmeldungen und Bewertungen werden in der Datenbank Supabase gespeichert.'],
+  'Emailurile de confirmare a comenzilor sunt trimise prin serviciul EmailJS.': ['Order confirmation emails are sent through the EmailJS service.', 'Los correos de confirmación de pedidos se envían a través del servicio EmailJS.', 'Bestellbestätigungen werden über den Dienst EmailJS versendet.'],
+  'Dacă trimiterea pe email a mesajelor de contact este activată, mesajele trec și prin serviciul Formspree.': ['If forwarding of contact messages by email is enabled, the messages also pass through the Formspree service.', 'Si el envío por correo de los mensajes de contacto está activado, los mensajes pasan también por el servicio Formspree.', 'Wenn die Weiterleitung von Kontaktnachrichten per E-Mail aktiviert ist, laufen die Nachrichten auch über den Dienst Formspree.'],
+  'Harta de pe pagina Contact este încărcată de la Google Maps, iar un eventual video de pe pagina principală este încorporat de pe YouTube, în modul cu confidențialitate sporită.': ['The map on the Contact page is loaded from Google Maps, and any video on the home page is embedded from YouTube in privacy-enhanced mode.', 'El mapa de la página Contacto se carga desde Google Maps, y el posible vídeo de la página principal se inserta desde YouTube en el modo de privacidad mejorada.', 'Die Karte auf der Kontaktseite wird von Google Maps geladen, und ein eventuelles Video auf der Startseite wird im erweiterten Datenschutzmodus von YouTube eingebettet.'],
+  'Vizitatorii site-ului pot doar să trimită date: nu pot citi comenzile, mesajele sau lista de abonați. La aceste date au acces doar membrii echipei care se ocupă de comenzi și de mesaje.': ['Website visitors can only send data: they cannot read orders, messages or the subscriber list. Only the team members who handle orders and messages have access to this data.', 'Los visitantes de la web solo pueden enviar datos: no pueden leer los pedidos, los mensajes ni la lista de suscriptores. Solo los miembros del equipo que gestionan pedidos y mensajes tienen acceso a estos datos.', 'Besucher der Website können Daten nur senden: Sie können keine Bestellungen, Nachrichten oder die Abonnentenliste lesen. Zugriff haben nur die Teammitglieder, die Bestellungen und Nachrichten bearbeiten.'],
+  '5. Ce păstrăm în browserul tău': ['5. What we keep in your browser', '5. Qué guardamos en tu navegador', '5. Was wir in deinem Browser speichern'],
+  'Site-ul nu folosește cookie-uri de urmărire sau de publicitate. Ca site-ul să funcționeze, păstrăm câteva informații doar în browserul tău (localStorage), pe dispozitivul tău:': ['The website does not use tracking or advertising cookies. To make the website work, we keep a few pieces of information only in your browser (localStorage), on your device:', 'La web no usa cookies de seguimiento ni de publicidad. Para que la web funcione, guardamos algunos datos solo en tu navegador (localStorage), en tu dispositivo:', 'Die Website verwendet keine Tracking- oder Werbe-Cookies. Damit die Website funktioniert, speichern wir einige Informationen nur in deinem Browser (localStorage) auf deinem Gerät:'],
+  'coșul de cumpărături;': ['the shopping cart;', 'el carrito de compra;', 'den Warenkorb;'],
+  'produsele favorite;': ['your favorite products;', 'los productos favoritos;', 'deine Lieblingsprodukte;'],
+  'limba aleasă;': ['the chosen language;', 'el idioma elegido;', 'die gewählte Sprache;'],
+  'încercările rămase la joc și cupoanele câștigate;': ['your remaining game attempts and the coupons you won;', 'los intentos que te quedan en el juego y los cupones ganados;', 'deine verbleibenden Spielversuche und gewonnenen Gutscheine;'],
+  'recenziile trimise, ca să nu trimiți de două ori pentru același produs;': ['the reviews you sent, so you do not review the same product twice;', 'las reseñas enviadas, para que no envíes dos veces para el mismo producto;', 'deine gesendeten Bewertungen, damit du dasselbe Produkt nicht zweimal bewertest;'],
+  'contul creat pe site, dacă îți faci unul (salvat doar în acest browser).': ['the account created on the website, if you make one (saved only in this browser).', 'la cuenta creada en la web, si te haces una (guardada solo en este navegador).', 'das auf der Website erstellte Konto, falls du eines anlegst (nur in diesem Browser gespeichert).'],
+  'Conversația cu asistentul automat rămâne doar în fila deschisă și se șterge când o închizi. Nu este trimisă nicăieri.': ['The conversation with the automated assistant stays only in the open tab and is deleted when you close it. It is not sent anywhere.', 'La conversación con el asistente automático se queda solo en la pestaña abierta y se borra al cerrarla. No se envía a ningún sitio.', 'Die Unterhaltung mit dem automatischen Assistenten bleibt nur im geöffneten Tab und wird beim Schließen gelöscht. Sie wird nirgendwohin gesendet.'],
+  'Aceste informații nu ne sunt trimise și le poți șterge oricând din setările browserului.': ['This information is not sent to us and you can delete it at any time in your browser settings.', 'Esta información no se nos envía y puedes borrarla en cualquier momento desde los ajustes del navegador.', 'Diese Informationen werden nicht an uns gesendet, und du kannst sie jederzeit in den Browser-Einstellungen löschen.'],
+  '6. Cât timp păstrăm datele': ['6. How long we keep the data', '6. Cuánto tiempo guardamos los datos', '6. Wie lange wir die Daten aufbewahren'],
+  'Comenzile: cât este necesar pentru livrare, retur și garanție, apoi cel mult 3 ani.': ['Orders: as long as needed for delivery, returns and warranty, then for no more than 3 years.', 'Pedidos: el tiempo necesario para la entrega, la devolución y la garantía, y después como máximo 3 años.', 'Bestellungen: so lange, wie es für Lieferung, Rückgabe und Garantie nötig ist, danach höchstens 3 Jahre.'],
+  'Mesajele de contact: cel mult 1 an de la ultimul răspuns.': ['Contact messages: no more than 1 year after the last reply.', 'Mensajes de contacto: como máximo 1 año desde la última respuesta.', 'Kontaktnachrichten: höchstens 1 Jahr nach der letzten Antwort.'],
+  'Abonarea la newsletter: până te dezabonezi.': ['Newsletter subscription: until you unsubscribe.', 'Suscripción al boletín: hasta que te des de baja.', 'Newsletter-Abonnement: bis du dich abmeldest.'],
+  'Recenziile: cât timp produsul este pe site sau până ceri ștergerea.': ['Reviews: as long as the product is on the website or until you ask for deletion.', 'Reseñas: mientras el producto esté en la web o hasta que pidas que se borren.', 'Bewertungen: solange das Produkt auf der Website ist oder bis du die Löschung verlangst.'],
+  '7. Drepturile tale': ['7. Your rights', '7. Tus derechos', '7. Deine Rechte'],
+  'dreptul de acces: poți afla ce date avem despre tine;': ['right of access: you can find out what data we hold about you;', 'derecho de acceso: puedes saber qué datos tenemos sobre ti;', 'Auskunftsrecht: du kannst erfahren, welche Daten wir über dich haben;'],
+  'dreptul la rectificare: poți cere corectarea datelor greșite;': ['right to rectification: you can ask us to correct wrong data;', 'derecho de rectificación: puedes pedir que se corrijan los datos erróneos;', 'Recht auf Berichtigung: du kannst falsche Daten korrigieren lassen;'],
+  'dreptul la ștergere: poți cere ștergerea datelor tale;': ['right to erasure: you can ask us to delete your data;', 'derecho de supresión: puedes pedir que se borren tus datos;', 'Recht auf Löschung: du kannst die Löschung deiner Daten verlangen;'],
+  'dreptul la opoziție: te poți opune folosirii datelor, inclusiv pentru newsletter;': ['right to object: you can object to the use of your data, including for the newsletter;', 'derecho de oposición: puedes oponerte al uso de tus datos, también para el boletín;', 'Widerspruchsrecht: du kannst der Nutzung deiner Daten widersprechen, auch für den Newsletter;'],
+  'dreptul de a-ți retrage acordul oricând;': ['the right to withdraw your consent at any time;', 'el derecho a retirar tu consentimiento en cualquier momento;', 'das Recht, deine Einwilligung jederzeit zu widerrufen;'],
+  'dreptul de a depune o plângere la Autoritatea Națională de Supraveghere a Prelucrării Datelor cu Caracter Personal (ANSPDCP).': ['the right to lodge a complaint with the Romanian National Supervisory Authority for Personal Data Processing (ANSPDCP).', 'el derecho a presentar una reclamación ante la Autoridad Nacional de Supervisión del Tratamiento de Datos Personales de Rumanía (ANSPDCP).', 'das Recht, Beschwerde bei der rumänischen Datenschutzbehörde (ANSPDCP) einzulegen.'],
+  'Cererile se trimit la mktech2026@yahoo.com. Îți răspundem în cel mult o lună, cum prevede GDPR.': ['Requests are sent to mktech2026@yahoo.com. We reply within one month, as required by the GDPR.', 'Las solicitudes se envían a mktech2026@yahoo.com. Te respondemos en un plazo máximo de un mes, como establece el RGPD.', 'Anfragen sendest du an mktech2026@yahoo.com. Wir antworten innerhalb eines Monats, wie es die DSGVO vorsieht.'],
+  '8. Dezabonarea de la newsletter': ['8. Unsubscribing from the newsletter', '8. Darse de baja del boletín', '8. Abmeldung vom Newsletter'],
+  'Te poți dezabona oricând, scriindu-ne la mktech2026@yahoo.com. Îți ștergem adresa din lista de abonați.': ['You can unsubscribe at any time by writing to mktech2026@yahoo.com. We will remove your address from the subscriber list.', 'Puedes darte de baja en cualquier momento escribiéndonos a mktech2026@yahoo.com. Borraremos tu dirección de la lista de suscriptores.', 'Du kannst dich jederzeit abmelden, indem du an mktech2026@yahoo.com schreibst. Wir löschen deine Adresse aus der Abonnentenliste.'],
+  '9. Modificări': ['9. Changes', '9. Cambios', '9. Änderungen'],
+  'Putem actualiza această politică. Versiunea în vigoare este cea publicată pe această pagină, cu data ultimei actualizări afișată sus.': ['We may update this policy. The version in force is the one published on this page, with the date of the last update shown at the top.', 'Podemos actualizar esta política. La versión vigente es la publicada en esta página, con la fecha de la última actualización indicada arriba.', 'Wir können diese Erklärung aktualisieren. Es gilt die auf dieser Seite veröffentlichte Fassung; das Datum der letzten Aktualisierung steht oben.'],
+  'Ajutor': ['Help', 'Ayuda', 'Hilfe'],
+  'Răspunsuri scurte la cele mai des întâlnite întrebări. Apasă pe o întrebare ca să vezi răspunsul.': ['Short answers to the most common questions. Click a question to see the answer.', 'Respuestas breves a las preguntas más habituales. Pulsa en una pregunta para ver la respuesta.', 'Kurze Antworten auf die häufigsten Fragen. Klicke auf eine Frage, um die Antwort zu sehen.'],
+  'Cum comand?': ['How do I order?', '¿Cómo hago un pedido?', 'Wie bestelle ich?'],
+  'Adaugi produsele dorite în coș, completezi datele de livrare și apeși „Plasează comanda”. Poți folosi și formularul de comandă de pe pagina Contact, unde alegi produsele direct dintr-o listă.': ['Add the products you want to the cart, fill in the delivery details and press “Place order”. You can also use the order form on the Contact page, where you choose the products straight from a list.', 'Añade los productos al carrito, rellena los datos de entrega y pulsa «Realizar pedido». También puedes usar el formulario de pedido de la página Contacto, donde eliges los productos directamente de una lista.', 'Lege die gewünschten Produkte in den Warenkorb, fülle die Lieferdaten aus und klicke auf „Bestellung aufgeben“. Du kannst auch das Bestellformular auf der Kontaktseite nutzen und die Produkte direkt aus einer Liste wählen.'],
+  'Cât costă transportul?': ['How much is shipping?', '¿Cuánto cuesta el envío?', 'Was kostet der Versand?'],
+  'Transportul costă 15 lei. Pentru comenzile peste 300 lei, transportul este gratuit.': ['Shipping costs 15 lei. For orders over 300 lei, shipping is free.', 'El envío cuesta 15 lei. Para pedidos superiores a 300 lei, el envío es gratis.', 'Der Versand kostet 15 Lei. Bei Bestellungen über 300 Lei ist der Versand kostenlos.'],
+  'În cât timp ajunge comanda?': ['How long does delivery take?', '¿Cuánto tarda en llegar el pedido?', 'Wie lange dauert die Lieferung?'],
+  'Cum plătesc?': ['How do I pay?', '¿Cómo pago?', 'Wie bezahle ich?'],
+  'Poți plăti ramburs, la livrare, sau prin ordin de plată. Nu cerem date de card pe site.': ['You can pay cash on delivery or by bank transfer. We do not ask for card details on the website.', 'Puedes pagar contra reembolso, en la entrega, o por transferencia bancaria. No pedimos datos de tarjeta en la web.', 'Du kannst per Nachnahme bei Lieferung oder per Überweisung bezahlen. Wir fragen auf der Website keine Kartendaten ab.'],
+  'Primesc confirmare pe email?': ['Do I get an email confirmation?', '¿Recibo una confirmación por correo?', 'Bekomme ich eine Bestätigung per E-Mail?'],
+  'Da. După ce trimiți comanda, vezi pe ecran numărul comenzii și primești un email de confirmare cu produsele, totalul și datele de livrare. Dacă nu îl găsești, verifică și folderul Spam.': ['Yes. After you send the order, you see the order number on screen and receive a confirmation email with the products, the total and the delivery details. If you cannot find it, check your Spam folder too.', 'Sí. Después de enviar el pedido, ves en pantalla el número de pedido y recibes un correo de confirmación con los productos, el total y los datos de entrega. Si no lo encuentras, revisa también la carpeta de spam.', 'Ja. Nach dem Absenden siehst du die Bestellnummer auf dem Bildschirm und erhältst eine Bestätigungs-E-Mail mit den Produkten, der Gesamtsumme und den Lieferdaten. Wenn du sie nicht findest, sieh auch im Spam-Ordner nach.'],
+  'Cum folosesc un cupon?': ['How do I use a coupon?', '¿Cómo uso un cupón?', 'Wie löse ich einen Gutschein ein?'],
+  'Scrie codul în câmpul „Ai un cupon?” din coș sau din formularul de comandă și apasă „Aplică”. Reducerea apare imediat în total. Se poate folosi un singur cupon pe comandă.': ['Type the code in the “Have a coupon?” field in the cart or in the order form and press “Apply”. The discount shows up in the total straight away. Only one coupon can be used per order.', 'Escribe el código en el campo «¿Tienes un cupón?» del carrito o del formulario de pedido y pulsa «Aplicar». El descuento aparece al momento en el total. Solo se puede usar un cupón por pedido.', 'Gib den Code im Feld „Hast du einen Gutschein?“ im Warenkorb oder im Bestellformular ein und klicke auf „Einlösen“. Der Rabatt erscheint sofort in der Gesamtsumme. Pro Bestellung kann nur ein Gutschein eingelöst werden.'],
+  'Cum câștig cupoane?': ['How do I win coupons?', '¿Cómo gano cupones?', 'Wie gewinne ich Gutscheine?'],
+  'Joacă mini-jocurile de pe pagina Joacă și câștigă. Ai 2 încercări, plus una nouă în fiecare zi, și poți câștiga reduceri de până la −100 lei.': ['Play the mini-games on the Play and win page. You get 2 attempts, plus a new one every day, and you can win discounts of up to −100 lei.', 'Juega a los minijuegos de la página Juega y gana. Tienes 2 intentos, más uno nuevo cada día, y puedes ganar descuentos de hasta −100 lei.', 'Spiele die Minispiele auf der Seite Spielen und gewinnen. Du hast 2 Versuche plus einen neuen pro Tag und kannst Rabatte bis zu −100 Lei gewinnen.'],
+  'Pot returna un produs?': ['Can I return a product?', '¿Puedo devolver un producto?', 'Kann ich ein Produkt zurückgeben?'],
+  'Da. Ai 14 zile de la primire să returnezi produsul, fără să spui motivul. Scrie-ne la mktech2026@yahoo.com cu numărul comenzii.': ['Yes. You have 14 days from receipt to return the product, without giving a reason. Write to us at mktech2026@yahoo.com with your order number.', 'Sí. Tienes 14 días desde la recepción para devolver el producto, sin indicar el motivo. Escríbenos a mktech2026@yahoo.com con el número de pedido.', 'Ja. Du hast 14 Tage ab Erhalt, um das Produkt ohne Angabe von Gründen zurückzugeben. Schreib uns an mktech2026@yahoo.com mit der Bestellnummer.'],
+  'Produsele au garanție?': ['Do the products have a warranty?', '¿Los productos tienen garantía?', 'Haben die Produkte Garantie?'],
+  'Da, toate produsele au garanție conform legii. Durata garanției comerciale este trecută în descrierea fiecărui produs.': ['Yes, all products have a warranty as required by law. The length of the commercial warranty is given in each product description.', 'Sí, todos los productos tienen garantía conforme a la ley. La duración de la garantía comercial figura en la descripción de cada producto.', 'Ja, alle Produkte haben die gesetzliche Garantie. Die Dauer der Herstellergarantie steht in der Beschreibung des jeweiligen Produkts.'],
+  'Prețurile includ TVA?': ['Do the prices include VAT?', '¿Los precios incluyen IVA?', 'Sind die Preise inklusive MwSt.?'],
+  'Da. Toate prețurile de pe site sunt în lei și includ TVA.': ['Yes. All prices on the website are in lei and include VAT.', 'Sí. Todos los precios de la web están en lei e incluyen el IVA.', 'Ja. Alle Preise auf der Website sind in Lei und enthalten die MwSt.'],
+  'Cum vă contactez?': ['How do I contact you?', '¿Cómo os contacto?', 'Wie erreiche ich euch?'],
+  'Ne poți suna la 0237 212 544 (luni – vineri, 08:00 – 14:00), ne poți scrie la mktech2026@yahoo.com sau poți folosi formularul de mesaje de pe pagina Contact.': ['You can call us on 0237 212 544 (Monday – Friday, 08:00 – 14:00), write to us at mktech2026@yahoo.com or use the message form on the Contact page.', 'Puedes llamarnos al 0237 212 544 (lunes – viernes, 08:00 – 14:00), escribirnos a mktech2026@yahoo.com o usar el formulario de mensajes de la página Contacto.', 'Du kannst uns unter 0237 212 544 anrufen (Montag – Freitag, 08:00 – 14:00 Uhr), an mktech2026@yahoo.com schreiben oder das Nachrichtenformular auf der Kontaktseite nutzen.'],
+  'Ce este o firmă de exercițiu?': ['What is a training company?', '¿Qué es una empresa de prácticas?', 'Was ist eine Übungsfirma?'],
+  'O firmă de exercițiu este o firmă-școală, în care elevii învață cum funcționează o afacere reală: vânzări, marketing, contabilitate și resurse umane. F.E. MKTech S.R.L. este înregistrată în rețeaua ROCT și este condusă de elevii clasei a XI-a A.': ['A training company is a school company where students learn how a real business works: sales, marketing, accounting and human resources. F.E. MKTech S.R.L. is registered in the ROCT network and is run by the students of class 11 A.', 'Una empresa de prácticas es una empresa escuela en la que los alumnos aprenden cómo funciona un negocio real: ventas, marketing, contabilidad y recursos humanos. F.E. MKTech S.R.L. está registrada en la red ROCT y la dirigen los alumnos de 11.º A.', 'Eine Übungsfirma ist eine Schulfirma, in der Schülerinnen und Schüler lernen, wie ein echtes Unternehmen funktioniert: Verkauf, Marketing, Buchhaltung und Personalwesen. Die F.E. MKTech S.R.L. ist im ROCT-Netzwerk registriert und wird von der Klasse 11 A geführt.'],
+  'Nu ai găsit răspunsul?': ['Didn\'t find the answer?', '¿No has encontrado la respuesta?', 'Keine Antwort gefunden?'],
+  'Scrie-ne un mesaj': ['Send us a message', 'Escríbenos un mensaje', 'Schreib uns eine Nachricht'],
+  'Ai o întrebare? Vezi': ['Have a question? See the', '¿Tienes una pregunta? Consulta las', 'Hast du eine Frage? Sieh dir die'],
+  'Mulțumim!': ['Thank you!', '¡Gracias!', 'Danke!'],
+  'Mesajul tău a fost trimis. Îți răspundem cât mai curând.': ['Your message has been sent. We will reply as soon as possible.', 'Tu mensaje se ha enviado. Te responderemos lo antes posible.', 'Deine Nachricht wurde gesendet. Wir antworten dir so bald wie möglich.'],
+  'Bifează acordul cu Politica de confidențialitate.': ['Please accept the Privacy Policy.', 'Acepta la Política de privacidad.', 'Bitte akzeptiere die Datenschutzerklärung.'],
+  'Ai trimis deja un mesaj. Mai așteaptă 30 de secunde înainte de următorul.': ['You have just sent a message. Please wait 30 seconds before sending another one.', 'Ya has enviado un mensaje. Espera 30 segundos antes de enviar el siguiente.', 'Du hast gerade eine Nachricht gesendet. Bitte warte 30 Sekunden bis zur nächsten.'],
+  'Mesajul nu a putut fi trimis. Încearcă din nou sau scrie-ne la mktech2026@yahoo.com.': ['The message could not be sent. Please try again or write to us at mktech2026@yahoo.com.', 'No se ha podido enviar el mensaje. Inténtalo de nuevo o escríbenos a mktech2026@yahoo.com.', 'Die Nachricht konnte nicht gesendet werden. Versuche es erneut oder schreib uns an mktech2026@yahoo.com.'],
+  'Filtre și sortare': ['Filters and sorting', 'Filtros y orden', 'Filter und Sortierung'],
+  'Filtre': ['Filters', 'Filtros', 'Filter'],
+  'Categorie': ['Category', 'Categoría', 'Kategorie'],
+  'Toate': ['All', 'Todas', 'Alle'],
+  'Preț (lei)': ['Price (lei)', 'Precio (lei)', 'Preis (Lei)'],
+  'Minim': ['Min', 'Mínimo', 'Min.'],
+  'Maxim': ['Max', 'Máximo', 'Max.'],
+  'Preț minim (lei)': ['Minimum price (lei)', 'Precio mínimo (lei)', 'Mindestpreis (Lei)'],
+  'Preț maxim (lei)': ['Maximum price (lei)', 'Precio máximo (lei)', 'Höchstpreis (Lei)'],
+  'Doar la reducere': ['On sale only', 'Solo rebajados', 'Nur reduziert'],
+  'Doar în stoc': ['In stock only', 'Solo en stock', 'Nur auf Lager'],
+  'Sortare': ['Sort by', 'Ordenar', 'Sortieren'],
+  'Recomandate': ['Recommended', 'Recomendados', 'Empfohlen'],
+  'Preț crescător': ['Price: low to high', 'Precio: de menor a mayor', 'Preis aufsteigend'],
+  'Preț descrescător': ['Price: high to low', 'Precio: de mayor a menor', 'Preis absteigend'],
+  'Nume A–Z': ['Name A–Z', 'Nombre A–Z', 'Name A–Z'],
+  'Resetează filtrele': ['Reset filters', 'Restablecer filtros', 'Filter zurücksetzen'],
+  'Niciun produs nu corespunde filtrelor.': ['No products match the filters.', 'Ningún producto coincide con los filtros.', 'Keine Produkte entsprechen den Filtern.'],
+  'Răspunsuri rapide despre comenzi, transport, plată, cupoane, retur și garanție.': ['Quick answers about orders, shipping, payment, coupons, returns and warranty.', 'Respuestas rápidas sobre pedidos, envío, pago, cupones, devoluciones y garantía.', 'Schnelle Antworten zu Bestellung, Versand, Zahlung, Gutscheinen, Rückgabe und Garantie.'],
+  'Regulile de comandă: prețuri cu TVA, transport, plată, cupoane și garanție.': ['Ordering rules: prices with VAT, shipping, payment, coupons and warranty.', 'Normas de compra: precios con IVA, envío, pago, cupones y garantía.', 'Bestellregeln: Preise inkl. MwSt., Versand, Zahlung, Gutscheine und Garantie.'],
+  'Termenul și costul livrării, dreptul de retur în 14 zile și produsele defecte.': ['Delivery time and cost, the 14-day right of return and faulty products.', 'Plazo y coste de entrega, derecho de devolución en 14 días y productos defectuosos.', 'Lieferzeit und -kosten, 14-tägiges Rückgaberecht und defekte Produkte.'],
+  'Ce date colectăm, unde le păstrăm și ce drepturi ai.': ['What data we collect, where we keep it and what rights you have.', 'Qué datos recogemos, dónde los guardamos y qué derechos tienes.', 'Welche Daten wir erheben, wo wir sie speichern und welche Rechte du hast.'],
+  'Recenzii': ['Reviews', 'Reseñas', 'Bewertungen'],
+  'Se încarcă recenziile…': ['Loading reviews…', 'Cargando reseñas…', 'Bewertungen werden geladen…'],
+  'Scrie o recenzie': ['Write a review', 'Escribe una reseña', 'Bewertung schreiben'],
+  'Nota ta': ['Your rating', 'Tu valoración', 'Deine Note'],
+  '1 stea': ['1 star', '1 estrella', '1 Stern'],
+  'Recenzia ta': ['Your review', 'Tu reseña', 'Deine Bewertung'],
+  'Ce părere ai despre produs?': ['What do you think of the product?', '¿Qué opinas del producto?', 'Was hältst du von dem Produkt?'],
+  'Trimite recenzia': ['Submit review', 'Enviar reseña', 'Bewertung senden'],
+  'Ai trimis deja o recenzie pentru acest produs. Mulțumim!': ['You have already reviewed this product. Thank you!', 'Ya has enviado una reseña de este producto. ¡Gracias!', 'Du hast dieses Produkt bereits bewertet. Danke!'],
+  'Introdu numele tău (2–60 de caractere).': ['Enter your name (2–60 characters).', 'Introduce tu nombre (2–60 caracteres).', 'Gib deinen Namen ein (2–60 Zeichen).'],
+  'Alege o notă de la 1 la 5 stele.': ['Choose a rating from 1 to 5 stars.', 'Elige una valoración de 1 a 5 estrellas.', 'Wähle eine Note von 1 bis 5 Sternen.'],
+  'Recenzia trebuie să aibă între 10 și 500 de caractere.': ['The review must be between 10 and 500 characters long.', 'La reseña debe tener entre 10 y 500 caracteres.', 'Die Bewertung muss zwischen 10 und 500 Zeichen lang sein.'],
+  'Recenzia nu a putut fi trimisă. Încearcă din nou mai târziu.': ['The review could not be sent. Please try again later.', 'No se ha podido enviar la reseña. Inténtalo de nuevo más tarde.', 'Die Bewertung konnte nicht gesendet werden. Versuche es später erneut.'],
+  'Mulțumim! Recenzia ta a fost publicată.': ['Thank you! Your review has been published.', '¡Gracias! Tu reseña se ha publicado.', 'Danke! Deine Bewertung wurde veröffentlicht.'],
+  'Încă nu există recenzii. Fii primul care spune părerea!': ['No reviews yet. Be the first to share your opinion!', 'Todavía no hay reseñas. ¡Sé el primero en opinar!', 'Noch keine Bewertungen. Sei der Erste, der seine Meinung sagt!'],
+  'Recenziile nu pot fi încărcate momentan.': ['Reviews cannot be loaded right now.', 'Las reseñas no se pueden cargar en este momento.', 'Die Bewertungen können gerade nicht geladen werden.'],
+  'Abonează-te la noutăți și oferte MKTech': ['Subscribe to MKTech news and offers', 'Suscríbete a las novedades y ofertas de MKTech', 'Abonniere Neuigkeiten und Angebote von MKTech'],
+  'Adresa ta de email': ['Your email address', 'Tu dirección de correo', 'Deine E-Mail-Adresse'],
+  'Abonează-mă': ['Subscribe', 'Suscribirme', 'Abonnieren'],
+  'Sunt de acord să primesc emailuri. Mă pot dezabona oricând.': ['I agree to receive emails. I can unsubscribe at any time.', 'Acepto recibir correos. Puedo darme de baja en cualquier momento.', 'Ich bin einverstanden, E-Mails zu erhalten. Ich kann mich jederzeit abmelden.'],
+  'Introdu o adresă de email validă.': ['Enter a valid email address.', 'Introduce una dirección de correo válida.', 'Gib eine gültige E-Mail-Adresse ein.'],
+  'Bifează acordul ca să te abonezi.': ['Tick the consent box to subscribe.', 'Marca la casilla de consentimiento para suscribirte.', 'Setze das Häkchen, um zu abonnieren.'],
+  'Te-ai abonat cu succes. Mulțumim!': ['You have subscribed successfully. Thank you!', 'Te has suscrito correctamente. ¡Gracias!', 'Du hast dich erfolgreich angemeldet. Danke!'],
+  'Ești deja abonat. Mulțumim!': ['You are already subscribed. Thank you!', 'Ya estás suscrito. ¡Gracias!', 'Du bist bereits angemeldet. Danke!'],
+  'Abonarea nu a reușit. Încearcă din nou mai târziu.': ['The subscription failed. Please try again later.', 'No se ha podido completar la suscripción. Inténtalo de nuevo más tarde.', 'Die Anmeldung hat nicht geklappt. Versuche es später erneut.'],
+  'Spot video': ['Video', 'Vídeo', 'Video'],
+  'Descoperă MKTech': ['Discover MKTech', 'Descubre MKTech', 'Entdecke MKTech'],
+  'Descoperă MKTech — spot video': ['Discover MKTech — video', 'Descubre MKTech — vídeo', 'Entdecke MKTech — Video'],
+  'Asistent MKTech': ['MKTech Assistant', 'Asistente MKTech', 'MKTech-Assistent'],
+  'asistent automat': ['automated assistant', 'asistente automático', 'automatischer Assistent'],
+  'Deschide asistentul MKTech': ['Open the MKTech assistant', 'Abrir el asistente de MKTech', 'MKTech-Assistent öffnen'],
+  'Închide asistentul': ['Close the assistant', 'Cerrar el asistente', 'Assistent schließen'],
+  'Scrie întrebarea ta': ['Type your question', 'Escribe tu pregunta', 'Schreib deine Frage'],
+  'Scrie întrebarea ta…': ['Type your question…', 'Escribe tu pregunta…', 'Schreib deine Frage…'],
+  'Trimite întrebarea': ['Send question', 'Enviar pregunta', 'Frage senden'],
+  'Recomandă-mi un laptop': ['Recommend me a laptop', 'Recomiéndame un portátil', 'Empfiehl mir einen Laptop'],
+  'Cum returnez un produs?': ['How do I return a product?', '¿Cómo devuelvo un producto?', 'Wie gebe ich ein Produkt zurück?'],
+  'Bună! Sunt asistentul automat MKTech. Alege o întrebare de mai jos sau scrie-mi ce cauți.': ['Hi! I am the MKTech automated assistant. Pick a question below or tell me what you are looking for.', '¡Hola! Soy el asistente automático de MKTech. Elige una pregunta de abajo o escríbeme qué buscas.', 'Hallo! Ich bin der automatische Assistent von MKTech. Wähle unten eine Frage aus oder schreib mir, was du suchst.'],
+  'Bună! Te pot ajuta cu informații despre produse, transport, plată, retur sau cupoane.': ['Hi! I can help you with information about products, shipping, payment, returns or coupons.', '¡Hola! Te puedo ayudar con información sobre productos, envío, pago, devoluciones o cupones.', 'Hallo! Ich helfe dir gern mit Infos zu Produkten, Versand, Zahlung, Rückgabe oder Gutscheinen.'],
+  'Nu sunt sigur că am înțeles. Poți să întrebi despre produse, transport, plată, retur sau cupoane, ori să ne scrii pe pagina Contact.': ['I am not sure I understood. You can ask about products, shipping, payment, returns or coupons, or write to us on the Contact page.', 'No estoy seguro de haberte entendido. Puedes preguntar por productos, envío, pago, devoluciones o cupones, o escribirnos en la página Contacto.', 'Ich bin nicht sicher, ob ich dich verstanden habe. Du kannst nach Produkten, Versand, Zahlung, Rückgabe oder Gutscheinen fragen oder uns über die Kontaktseite schreiben.'],
+  'Nu am găsit produse în stoc care să corespundă cererii. Uită-te în catalog după alte variante.': ['I could not find any products in stock that match your request. Have a look at the catalog for other options.', 'No he encontrado productos en stock que coincidan con tu búsqueda. Echa un vistazo al catálogo para ver otras opciones.', 'Ich habe keine passenden Produkte auf Lager gefunden. Schau im Katalog nach anderen Möglichkeiten.'],
+  'Poți returna un produs în 14 zile de la primire, fără să spui motivul. Scrie-ne la mktech2026@yahoo.com cu numărul comenzii, iar banii îți revin în cel mult 14 zile.': ['You can return a product within 14 days of receiving it, without giving a reason. Write to us at mktech2026@yahoo.com with your order number, and you will get your money back within 14 days.', 'Puedes devolver un producto en un plazo de 14 días desde que lo recibes, sin indicar el motivo. Escríbenos a mktech2026@yahoo.com con el número de pedido y te devolveremos el dinero en un máximo de 14 días.', 'Du kannst ein Produkt innerhalb von 14 Tagen nach Erhalt ohne Angabe von Gründen zurückgeben. Schreib uns an mktech2026@yahoo.com mit der Bestellnummer, und du bekommst dein Geld innerhalb von 14 Tagen zurück.'],
+  'Transportul costă 15 lei și este gratuit pentru comenzile peste 300 lei. Comanda ajunge în 2–5 zile lucrătoare.': ['Shipping costs 15 lei and is free for orders over 300 lei. Your order arrives in 2–5 working days.', 'El envío cuesta 15 lei y es gratis para pedidos superiores a 300 lei. El pedido llega en 2–5 días laborables.', 'Der Versand kostet 15 Lei und ist ab 300 Lei Bestellwert kostenlos. Die Bestellung kommt in 2–5 Werktagen an.'],
+  'Toate produsele au garanție conform legii. Durata garanției este trecută în descrierea fiecărui produs.': ['All products have a warranty as required by law. The warranty length is given in each product description.', 'Todos los productos tienen garantía conforme a la ley. La duración de la garantía figura en la descripción de cada producto.', 'Alle Produkte haben die gesetzliche Garantie. Die Garantiedauer steht in der Beschreibung des jeweiligen Produkts.'],
+  'Da, toate prețurile de pe site sunt în lei și includ TVA.': ['Yes, all prices on the website are in lei and include VAT.', 'Sí, todos los precios de la web están en lei e incluyen el IVA.', 'Ja, alle Preise auf der Website sind in Lei und enthalten die MwSt.'],
+  'Sediul nostru este pe Bulevardul Gării 25, Focșani, județul Vrancea. Harta e pe pagina Contact.': ['Our office is at Bulevardul Gării 25, Focșani, Vrancea County. The map is on the Contact page.', 'Nuestra sede está en Bulevardul Gării 25, Focșani, distrito de Vrancea. El mapa está en la página Contacto.', 'Unser Sitz ist am Bulevardul Gării 25, Focșani, Kreis Vrancea. Die Karte findest du auf der Kontaktseite.'],
+  'Ne poți suna la 0237 212 544, ne poți scrie la mktech2026@yahoo.com sau poți folosi formularul de pe pagina Contact.': ['You can call us on 0237 212 544, write to us at mktech2026@yahoo.com or use the form on the Contact page.', 'Puedes llamarnos al 0237 212 544, escribirnos a mktech2026@yahoo.com o usar el formulario de la página Contacto.', 'Du kannst uns unter 0237 212 544 anrufen, an mktech2026@yahoo.com schreiben oder das Formular auf der Kontaktseite nutzen.'],
+  'Pe pagina Joacă și câștigă ai 3 mini-jocuri cu care poți câștiga cupoane de până la −100 lei. Ai 2 încercări, plus una nouă în fiecare zi. Cuponul se introduce în coș sau în formularul de comandă; se aplică un singur cupon pe comandă.': ['On the Play and win page there are 3 mini-games where you can win coupons worth up to −100 lei. You get 2 attempts, plus a new one every day. Enter the coupon in the cart or in the order form; only one coupon applies per order.', 'En la página Juega y gana tienes 3 minijuegos con los que puedes ganar cupones de hasta −100 lei. Tienes 2 intentos, más uno nuevo cada día. El cupón se introduce en el carrito o en el formulario de pedido; se aplica un solo cupón por pedido.', 'Auf der Seite Spielen und gewinnen gibt es 3 Minispiele, mit denen du Gutscheine bis zu −100 Lei gewinnen kannst. Du hast 2 Versuche plus einen neuen pro Tag. Den Gutschein gibst du im Warenkorb oder im Bestellformular ein; pro Bestellung gilt nur ein Gutschein.'],
+  'Adaugi produsele în coș și completezi datele de livrare. Poți folosi și formularul de comandă de pe pagina Contact. Primești confirmarea pe email.': ['Add the products to the cart and fill in the delivery details. You can also use the order form on the Contact page. You get the confirmation by email.', 'Añade los productos al carrito y rellena los datos de entrega. También puedes usar el formulario de pedido de la página Contacto. Recibes la confirmación por correo.', 'Lege die Produkte in den Warenkorb und fülle die Lieferdaten aus. Du kannst auch das Bestellformular auf der Kontaktseite nutzen. Die Bestätigung bekommst du per E-Mail.'],
+  'Îți recomand aceste produse, toate în stoc:': ['I recommend these products, all in stock:', 'Te recomiendo estos productos, todos en stock:', 'Ich empfehle dir diese Produkte, alle auf Lager:'],
+  'Vezi toată categoria': ['See the whole category', 'Ver toda la categoría', 'Ganze Kategorie ansehen'],
+});
+
 /* Texte care conțin numere sau cuvinte variabile (nu pot sta ca atare în dicționar) */
 const UI_PATTERNS = [
   { re: /^(\d+) produse$/, en: '$1 products', es: '$1 productos', de: '$1 Produkte' },
+  { re: /^(\d+) stele$/, en: '$1 stars', es: '$1 estrellas', de: '$1 Sterne' },
   { re: /^(\d+) produs$/, en: '$1 product', es: '$1 producto', de: '$1 Produkt' },
   { re: /^(\d+) produse găsite$/, en: '$1 products found', es: '$1 productos encontrados', de: '$1 Produkte gefunden' },
   { re: /^(\d+) produs găsit$/, en: '$1 product found', es: '$1 producto encontrado', de: '$1 Produkt gefunden' },
@@ -1234,6 +1472,9 @@ function translateString(text) {
 }
 
 function translateTextNode(node) {
+  /* conținutul scris de vizitatori (recenzii, mesajele din chat) nu se traduce */
+  const parent = node.parentElement;
+  if (parent && parent.closest('[translate="no"]')) return;
   const raw = node.nodeValue;
   const translated = translateString(raw);
   if (translated === null) return;
@@ -1360,7 +1601,7 @@ const CATEGORIES = [
 const PRODUCTS = [
   /* ---------- MONITOARE ---------- */
   {
-    id: 'monitor-1', cod: 'MK-MON-01', category: 'monitoare', img: 'monitor1', price: 699,
+    id: 'monitor-1', cod: 'MK-MON-01', category: 'monitoare', img: 'monitor1', price: 699, stoc: 10,
     name: `LED Philips 275S1AE de 27 inchi`,
     description: `Monitor IPS de 27" cu rezoluție QHD (2560×1440), ideal pentru muncă și divertisment. Oferă imagini clare, tehnologie Adaptive-Sync pentru fluiditate, protecție pentru ochi prin TUV Eye Comfort și suport ergonomic reglabil. Garanție 36 luni.`,
     name_en: `Philips 275S1AE 27-inch LED Monitor`,
@@ -1372,7 +1613,7 @@ const PRODUCTS = [
     specs: [['Diagonală', '27"'], ['Tip panou', 'IPS'], ['Rezoluție', 'QHD (2560×1440)'], ['Sincronizare', 'Adaptive-Sync'], ['Protecția ochilor', 'TUV Eye Comfort'], ['Suport', 'Ergonomic, reglabil'], ['Garanție', '36 luni']],
   },
   {
-    id: 'monitor-2', cod: 'MK-MON-02', category: 'monitoare', img: 'monitor2', price: 750, oldPrice: 899,
+    id: 'monitor-2', cod: 'MK-MON-02', category: 'monitoare', img: 'monitor2', price: 750, oldPrice: 899, stoc: 10,
     name: `LED Philips 24" 24B2N2200 24B2N2200/00`,
     description: `Monitor PHILIPS de 23,8” Full HD cu rată de reîmprospătare de 120 Hz, ideal pentru birou și utilizare zilnică. Oferă imagini clare, unghiuri largi de vizualizare, consum redus de energie și compatibilitate VESA pentru montare ușoară. Garanție 24 luni.`,
     name_en: `Philips 24" 24B2N2200 LED Monitor`,
@@ -1384,7 +1625,7 @@ const PRODUCTS = [
     specs: [['Diagonală', '23,8"'], ['Rezoluție', 'Full HD'], ['Rată de reîmprospătare', '120 Hz'], ['Unghiuri de vizualizare', 'Largi'], ['Montare', 'Compatibil VESA'], ['Garanție', '24 luni']],
   },
   {
-    id: 'monitor-3', cod: 'MK-MON-03', category: 'monitoare', img: 'monitor3', price: 889,
+    id: 'monitor-3', cod: 'MK-MON-03', category: 'monitoare', img: 'monitor3', price: 889, stoc: 10,
     name: `Acer/SA243YGOwi/23.8"/IPS/FHD/120Hz/1ms/Alb`,
     description: `Monitor ACER de 23,8” Full HD cu rată de reîmprospătare de 120 Hz și timp de răspuns de 1 ms, oferind imagini fluide și clare. Ideal pentru acasă sau birou, cu unghiuri largi de vizualizare și design modern, compatibil cu montare VESA. Garanție 24 luni.`,
     name_en: `Acer SA243YGOwi 23.8" IPS FHD 120Hz 1ms White Monitor`,
@@ -1396,7 +1637,7 @@ const PRODUCTS = [
     specs: [['Diagonală', '23,8"'], ['Tip panou', 'IPS'], ['Rezoluție', 'Full HD'], ['Rată de reîmprospătare', '120 Hz'], ['Timp de răspuns', '1 ms'], ['Culoare', 'Alb'], ['Montare', 'Compatibil VESA'], ['Garanție', '24 luni']],
   },
   {
-    id: 'monitor-4', cod: 'MK-MON-04', category: 'monitoare', img: 'monitor4', price: 1069,
+    id: 'monitor-4', cod: 'MK-MON-04', category: 'monitoare', img: 'monitor4', price: 1069, stoc: 10,
     name: `Samsung Odyssey G5 C34G55TWWP Monitor`,
     description: `Monitor curbat Samsung Odyssey G5 de 34” cu rezoluție Ultra WQHD, rată de reîmprospătare de 165 Hz și timp de răspuns de 1 ms. Oferă o experiență de gaming captivantă, imagini fluide prin AMD FreeSync Premium și culori vibrante datorită tehnologiei HDR10.`,
     name_en: `Samsung Odyssey G5 C34G55TWWP Monitor`,
@@ -1408,7 +1649,7 @@ const PRODUCTS = [
     specs: [['Diagonală', '34"'], ['Tip ecran', 'Curbat'], ['Rezoluție', 'Ultra WQHD'], ['Rată de reîmprospătare', '165 Hz'], ['Timp de răspuns', '1 ms'], ['Sincronizare', 'AMD FreeSync Premium'], ['HDR', 'HDR10']],
   },
   {
-    id: 'monitor-5', cod: 'MK-MON-05', category: 'monitoare', img: 'monitor5', price: 1299,
+    id: 'monitor-5', cod: 'MK-MON-05', category: 'monitoare', img: 'monitor5', price: 1299, stoc: 10,
     name: `Samsung ViewFinity S7 S37D700EAU Monitor`,
     description: `Monitor LED de 37” cu rezoluție 4K Ultra HD (3840×2160), ideal pentru productivitate și multimedia. Panoul VA oferă culori intense și contrast ridicat, iar difuzoarele integrate și conectivitatea HDMI/DisplayPort asigură o experiență completă de utilizare.`,
     name_en: `Samsung ViewFinity S7 S37D700EAU Monitor`,
@@ -1420,7 +1661,7 @@ const PRODUCTS = [
     specs: [['Diagonală', '37"'], ['Tip panou', 'VA'], ['Rezoluție', '4K Ultra HD (3840×2160)'], ['Audio', 'Difuzoare integrate'], ['Conectivitate', 'HDMI, DisplayPort']],
   },
   {
-    id: 'monitor-6', cod: 'MK-MON-06', category: 'monitoare', img: 'monitor6', price: 1690,
+    id: 'monitor-6', cod: 'MK-MON-06', category: 'monitoare', img: 'monitor6', price: 1690, stoc: 10,
     name: `EIZO FlexScan EV2490-WT Full HD LED Alb`,
     description: `Monitor IPS Full HD cu conectivitate USB-C și alimentare de până la 70W, ideal pentru birou și productivitate. Oferă imagini clare, multi-monitor, tehnologii avansate de protecție a ochilor pentru confort pe termen lung.`,
     name_en: `EIZO FlexScan EV2490-WT Full HD LED White Monitor`,
@@ -1434,7 +1675,7 @@ const PRODUCTS = [
 
   /* ---------- PERIFERICE ---------- */
   {
-    id: 'periferic-1', cod: 'MK-PER-01', category: 'periferice', img: 'periferic1', price: 759,
+    id: 'periferic-1', cod: 'MK-PER-01', category: 'periferice', img: 'periferic1', price: 759, stoc: 10,
     name: `Tastatură mecanică gaming BlackWidow V4`,
     description: `Tastatură mecanică Razer BlackWidow V4 Pro, echipată cu switch-uri Razer Green pentru răspuns rapid și precis. Dispune de iluminare RGB personalizabilă, design ergonomic și construcție durabilă, fiind ideală pentru gaming și utilizare intensivă.`,
     name_en: `BlackWidow V4 Mechanical Gaming Keyboard`,
@@ -1446,7 +1687,7 @@ const PRODUCTS = [
     specs: [['Tip', 'Tastatură mecanică gaming'], ['Model', 'Razer BlackWidow V4 Pro'], ['Switch-uri', 'Razer Green'], ['Iluminare', 'RGB personalizabilă'], ['Design', 'Ergonomic']],
   },
   {
-    id: 'periferic-2', cod: 'MK-PER-02', category: 'periferice', img: 'periferic2', price: 250,
+    id: 'periferic-2', cod: 'MK-PER-02', category: 'periferice', img: 'periferic2', price: 250, stoc: 10,
     name: `Razer Basilisk V3 Pro (RZ01-04620100-R3G1) Mouse`,
     description: `Mouse gaming wireless Razer Basilisk V3 Pro, dotat cu senzor optic de până la 30.000 DPI pentru precizie excepțională. Dispune de 11 butoane programabile, iluminare Razer Chroma RGB și conectivitate wireless ultra-rapidă, oferind confort și performanță de top în orice sesiune de gaming.`,
     name_en: `Razer Basilisk V3 Pro (RZ01-04620100-R3G1) Mouse`,
@@ -1458,7 +1699,7 @@ const PRODUCTS = [
     specs: [['Tip', 'Mouse gaming wireless'], ['Senzor', 'Optic, până la 30.000 DPI'], ['Butoane', '11 programabile'], ['Iluminare', 'Razer Chroma RGB'], ['Conectivitate', 'Wireless']],
   },
   {
-    id: 'periferic-3', cod: 'MK-PER-03', category: 'periferice', img: 'periferic3', price: 602,
+    id: 'periferic-3', cod: 'MK-PER-03', category: 'periferice', img: 'periferic3', price: 602, stoc: 10,
     name: `Brother/HL-L2402DYJ1/Print/Laser/A4/USB HLL2402DYJ1`,
     description: `Imprimantă laser Brother monocromă, ideală pentru birou, cu viteză de imprimare de până la 28 pagini pe minut și rezoluție de 1200×1200 dpi. Dispune de imprimare față-verso automată, tavă de 250 de coli și consum redus de toner pentru eficiență sporită.`,
     name_en: `Brother HL-L2402DYJ1 Print/Laser/A4/USB Printer`,
@@ -1470,7 +1711,7 @@ const PRODUCTS = [
     specs: [['Tip', 'Imprimantă laser monocromă'], ['Format', 'A4'], ['Viteză de imprimare', 'Până la 28 pagini/minut'], ['Rezoluție', '1200×1200 dpi'], ['Față-verso', 'Automată'], ['Tavă hârtie', '250 de coli'], ['Conectivitate', 'USB']],
   },
   {
-    id: 'periferic-4', cod: 'MK-PER-04', category: 'periferice', img: 'periferic4', price: 1377,
+    id: 'periferic-4', cod: 'MK-PER-04', category: 'periferice', img: 'periferic4', price: 1377, stoc: 10,
     name: `Scanner documente IRIScan Desk 6`,
     description: `Scanner portabil IRIScan Desk 6 cu cameră de 8 MP și funcție OCR, ideal pentru digitalizarea rapidă a documentelor A4. Scanează în mai puțin de o secundă, oferă conversie în PDF, Word și Excel și include iluminare LED integrată pentru imagini clare și precise.`,
     name_en: `IRIScan Desk 6 Document Scanner`,
@@ -1482,7 +1723,7 @@ const PRODUCTS = [
     specs: [['Tip', 'Scanner portabil'], ['Cameră', '8 MP'], ['Format documente', 'A4'], ['Funcție OCR', 'Da'], ['Timp de scanare', 'Sub o secundă'], ['Export', 'PDF, Word, Excel'], ['Iluminare', 'LED integrată']],
   },
   {
-    id: 'periferic-5', cod: 'MK-PER-05', category: 'periferice', img: 'periferic5', price: 359, oldPrice: 429,
+    id: 'periferic-5', cod: 'MK-PER-05', category: 'periferice', img: 'periferic5', price: 359, oldPrice: 429, stoc: 10,
     name: `Logitech Brio 500 cameră web 4 MP 1920x1080 Pixel USB-C Grafit`,
     description: `Cameră web Logitech Brio 500 cu rezoluție Full HD 1080p, ideală pentru videoconferințe, streaming și cursuri online. Dispune de corecție automată a luminii, microfoane cu reducerea zgomotului și capac de confidențialitate integrat, oferind imagine și sunet de înaltă calitate.`,
     name_en: `Logitech Brio 500 Webcam, 4 MP, 1920x1080, USB-C, Graphite`,
@@ -1494,7 +1735,7 @@ const PRODUCTS = [
     specs: [['Rezoluție video', 'Full HD 1080p (1920×1080)'], ['Senzor', '4 MP'], ['Conectare', 'USB-C'], ['Lumină', 'Corecție automată'], ['Microfoane', 'Cu reducerea zgomotului'], ['Confidențialitate', 'Capac integrat'], ['Culoare', 'Grafit']],
   },
   {
-    id: 'periferic-6', cod: 'MK-PER-06', category: 'periferice', img: 'periferic6', price: 879,
+    id: 'periferic-6', cod: 'MK-PER-06', category: 'periferice', img: 'periferic6', price: 879, stoc: 10,
     name: `Polk Monitor XT15 (x2) Boxe audio`,
     description: `Boxe de raft Polk Monitor XT15, concepute pentru un sunet clar și echilibrat. Echipate cu tweeter de 1” și woofer de 5,25”, oferă redare detaliată a muzicii și filmelor, cu răspuns în frecvență extins și compatibilitate cu amplificatoare de 30–150 W.`,
     name_en: `Polk Monitor XT15 (x2) Bookshelf Speakers`,
@@ -1508,7 +1749,7 @@ const PRODUCTS = [
 
   /* ---------- UNITĂȚI ---------- */
   {
-    id: 'unitate-1', cod: 'MK-UNI-01', category: 'unitati', img: 'unitate1', price: 4599,
+    id: 'unitate-1', cod: 'MK-UNI-01', category: 'unitati', img: 'unitate1', price: 4599, stoc: 10,
     name: `HP ProDesk 2 SFF G1i, Core i5-14400 2.5GHz, 512GB SSD, 8GB RAM`,
     description: `Unitate centrală HP cu procesor Intel Core i5, SSD de 512 GB și sistem de operare Windows 11 Pro, concepută pentru productivitate și utilizare profesională. Oferă pornire rapidă, conectivitate modernă prin HDMI, DisplayPort și USB-C, fiind ideală pentru birou și activități de zi cu zi.`,
     name_en: `HP ProDesk 2 SFF G1i, Core i5-14400 2.5GHz, 512GB SSD, 8GB RAM`,
@@ -1520,7 +1761,7 @@ const PRODUCTS = [
     specs: [['Procesor', 'Intel Core i5-14400 (2.5GHz)'], ['Memorie RAM', '8GB'], ['Stocare', '512GB SSD'], ['Sistem de operare', 'Windows 11 Pro'], ['Format carcasă', 'SFF'], ['Porturi', 'HDMI, DisplayPort, USB-C']],
   },
   {
-    id: 'unitate-2', cod: 'MK-UNI-02', category: 'unitati', img: 'unitate2', price: 3445, oldPrice: 3999,
+    id: 'unitate-2', cod: 'MK-UNI-02', category: 'unitati', img: 'unitate2', price: 3445, oldPrice: 3999, stoc: 10,
     name: `Dell Pro Tower Essential QVT1260, Intel Core i5-14400, 16GB, 512GB SSD, Intel UHD 730`,
     description: `Dell Pro Tower Essential QVT1260, Intel Core i5-14400 (4.7GHz), 16GB RAM, 512GB SSD, Intel UHD 730, Windows 11 Pro.`,
     name_en: `Dell Pro Tower Essential QVT1260, Intel Core i5-14400, 16GB, 512GB SSD, Intel UHD 730`,
@@ -1532,7 +1773,7 @@ const PRODUCTS = [
     specs: [['Procesor', 'Intel Core i5-14400 (4.7GHz)'], ['Memorie RAM', '16GB'], ['Stocare', '512GB SSD'], ['Placă video', 'Intel UHD 730'], ['Sistem de operare', 'Windows 11 Pro']],
   },
   {
-    id: 'unitate-3', cod: 'MK-UNI-03', category: 'unitati', img: 'unitate3', price: 3681,
+    id: 'unitate-3', cod: 'MK-UNI-03', category: 'unitati', img: 'unitate3', price: 3681, stoc: 10,
     name: `CHS PC Barracuda, Core i5-12400 2.5GHz, 16GB, 512GB SSD, mouse+tastatură, Windows 11 Pro`,
     description: `Sistem desktop echipat cu procesor Intel Core i5-12400, 16 GB RAM și SSD de 512 GB, oferind performanță rapidă pentru activități de birou, studiu și multitasking. Include Windows 11 Pro, tastatură și mouse, fiind o soluție completă și gata de utilizare.`,
     name_en: `CHS PC Barracuda, Core i5-12400 2.5GHz, 16GB, 512GB SSD, Mouse+Keyboard, Windows 11 Pro`,
@@ -1544,7 +1785,7 @@ const PRODUCTS = [
     specs: [['Procesor', 'Intel Core i5-12400 (2.5GHz)'], ['Memorie RAM', '16GB'], ['Stocare', '512GB SSD'], ['Sistem de operare', 'Windows 11 Pro'], ['Accesorii incluse', 'Tastatură și mouse']],
   },
   {
-    id: 'unitate-4', cod: 'MK-UNI-04', category: 'unitati', img: 'unitate4', price: 6677,
+    id: 'unitate-4', cod: 'MK-UNI-04', category: 'unitati', img: 'unitate4', price: 6677, stoc: 10,
     name: `Komputer HIRO Aurora Intel i5 14400F, RTX 5070 12GB, 32GB RAM, 1TB SSD, WIFI, W11H`,
     description: `Komputer HIRO Aurora Intel i5 14400F, RTX 5070 12GB, 32GB RAM, 1TB SSD, WIFI, Windows 11 Home.`,
     name_en: `Komputer HIRO Aurora Intel i5 14400F, RTX 5070 12GB, 32GB RAM, 1TB SSD, WIFI, W11H`,
@@ -1556,7 +1797,7 @@ const PRODUCTS = [
     specs: [['Procesor', 'Intel i5 14400F'], ['Placă video', 'RTX 5070 12GB'], ['Memorie RAM', '32GB'], ['Stocare', '1TB SSD'], ['Wireless', 'WiFi'], ['Sistem de operare', 'Windows 11 Home']],
   },
   {
-    id: 'unitate-5', cod: 'MK-UNI-05', category: 'unitati', img: 'unitate5', price: 10159,
+    id: 'unitate-5', cod: 'MK-UNI-05', category: 'unitati', img: 'unitate5', price: 10159, stoc: 10,
     name: `KOMPUTER HIRO Wingman — AMD Ryzen 7 9800X3D, RTX 5080 16GB, 32GB RAM, 2TB SSD`,
     description: `KOMPUTER HIRO Wingman — AMD Ryzen 7 9800X3D, RTX 5080 16GB, 32GB RAM, 2TB SSD, Windows 11 Home.`,
     name_en: `KOMPUTER HIRO Wingman — AMD Ryzen 7 9800X3D, RTX 5080 16GB, 32GB RAM, 2TB SSD`,
@@ -1568,7 +1809,7 @@ const PRODUCTS = [
     specs: [['Procesor', 'AMD Ryzen 7 9800X3D'], ['Placă video', 'RTX 5080 16GB'], ['Memorie RAM', '32GB'], ['Stocare', '2TB SSD'], ['Sistem de operare', 'Windows 11 Home']],
   },
   {
-    id: 'unitate-6', cod: 'MK-UNI-06', category: 'unitati', img: 'unitate6', price: 3199,
+    id: 'unitate-6', cod: 'MK-UNI-06', category: 'unitati', img: 'unitate6', price: 3199, stoc: 10,
     name: `Lenovo ThinkCentre Neo 50t 12UD0033RI`,
     description: `Lenovo ThinkCentre Neo 50t 12UD0033RI este un desktop pentru birou și acasă, echipat cu procesor Intel Core i5 la 2500 MHz (socket LGA1700) și 8 GB memorie RAM, oferind performanță stabilă pentru activități zilnice.`,
     name_en: `Lenovo ThinkCentre Neo 50t 12UD0033RI`,
@@ -1582,7 +1823,7 @@ const PRODUCTS = [
 
   /* ---------- LAPTOPURI ---------- */
   {
-    id: 'laptop-1', cod: 'MK-LAP-01', category: 'laptopuri', img: 'laptop1', price: 2599,
+    id: 'laptop-1', cod: 'MK-LAP-01', category: 'laptopuri', img: 'laptop1', price: 2599, stoc: 10,
     name: `MacBook Air 13'' 2020, M1 8 Cores, 8GB, 7-core GPU, 256GB`,
     description: `MacBook Air 13” (2020) este un laptop ușor și portabil, cu procesor Apple M1, 8 GB RAM, SSD de 256 GB și ecran Retina de 13,3”, oferind performanță bună pentru muncă și divertisment.`,
     name_en: `MacBook Air 13'' 2020, M1 8 Cores, 8GB, 7-core GPU, 256GB`,
@@ -1594,7 +1835,7 @@ const PRODUCTS = [
     specs: [['Procesor', 'Apple M1 (8 nuclee)'], ['Placă video', 'GPU cu 7 nuclee'], ['Memorie RAM', '8 GB'], ['Stocare', '256 GB SSD'], ['Ecran', 'Retina 13,3"'], ['An', '2020']],
   },
   {
-    id: 'laptop-2', cod: 'MK-LAP-02', category: 'laptopuri', img: 'laptop2', price: 6779,
+    id: 'laptop-2', cod: 'MK-LAP-02', category: 'laptopuri', img: 'laptop2', price: 6779, stoc: 10,
     name: `Laptop ASUS ROG Strix Scar 18 inch 2.5K Intel Core Ultra`,
     description: `Laptop ASUS ROG Strix Scar 18 inch 2.5K, Intel Core Ultra 9 275HX, 64GB RAM, 2TB SSD, RTX 5080, Free DOS, Off Black.`,
     name_en: `Laptop ASUS ROG Strix Scar 18 inch 2.5K Intel Core Ultra`,
@@ -1606,7 +1847,7 @@ const PRODUCTS = [
     specs: [['Ecran', '18" 2.5K'], ['Procesor', 'Intel Core Ultra 9 275HX'], ['Memorie RAM', '64GB'], ['Stocare', '2TB SSD'], ['Placă video', 'RTX 5080'], ['Sistem de operare', 'Free DOS'], ['Culoare', 'Off Black']],
   },
   {
-    id: 'laptop-3', cod: 'MK-LAP-03', category: 'laptopuri', img: 'laptop3', price: 3459, oldPrice: 3899,
+    id: 'laptop-3', cod: 'MK-LAP-03', category: 'laptopuri', img: 'laptop3', price: 3459, oldPrice: 3899, stoc: 10,
     name: `Laptop Lenovo ThinkPad T14 Gen 5 cu procesor Intel`,
     description: `Lenovo ThinkPad T14 Gen 5 este un laptop profesional de 14”, echipat cu procesor Intel Core Ultra 7 155U, 64 GB RAM DDR5 și SSD de 1 TB. Oferă performanță ridicată, funcții AI integrate, ecran WUXGA IPS de calitate, securitate avansată și durabilitate certificată MIL-STD-810H.`,
     name_en: `Lenovo ThinkPad T14 Gen 5 Intel Laptop`,
@@ -1618,7 +1859,7 @@ const PRODUCTS = [
     specs: [['Ecran', '14" WUXGA IPS'], ['Procesor', 'Intel Core Ultra 7 155U'], ['Memorie RAM', '64 GB DDR5'], ['Stocare', '1 TB SSD'], ['Funcții AI', 'Integrate'], ['Durabilitate', 'Certificare MIL-STD-810H']],
   },
   {
-    id: 'laptop-4', cod: 'MK-LAP-04', category: 'laptopuri', img: 'laptop4', price: 3851,
+    id: 'laptop-4', cod: 'MK-LAP-04', category: 'laptopuri', img: 'laptop4', price: 3851, stoc: 10,
     name: `Laptop Acer Aspire Go 15 - AG15-42P-R1ME argintiu`,
     description: `Laptopul de 15,6” este echipat cu procesor AMD Ryzen 5/7, placă video integrată AMD Radeon, până la 16 GB RAM și SSD de până la 1 TB. Oferă ecran Full HD mat, conectivitate modernă și performanță potrivită pentru activități de zi cu zi și productivitate.`,
     name_en: `Acer Aspire Go 15 - AG15-42P-R1ME Silver Laptop`,
@@ -1630,7 +1871,7 @@ const PRODUCTS = [
     specs: [['Ecran', '15,6" Full HD mat'], ['Procesor', 'AMD Ryzen 5/7'], ['Placă video', 'AMD Radeon (integrată)'], ['Memorie RAM', 'Până la 16 GB'], ['Stocare', 'SSD de până la 1 TB'], ['Culoare', 'Argintiu']],
   },
   {
-    id: 'laptop-5', cod: 'MK-LAP-05', category: 'laptopuri', img: 'laptop5', price: 7585,
+    id: 'laptop-5', cod: 'MK-LAP-05', category: 'laptopuri', img: 'laptop5', price: 7585, stoc: 10,
     name: `Apple MacBook Air 15 M4 Z1HF000EV Laptop`,
     description: `Apple MacBook Air 15.3” este un laptop performant și ușor, echipat cu procesor Apple M4, 32 GB RAM DDR5 și SSD de 512 GB. Dispune de ecran IPS de înaltă rezoluție, cameră Full HD, tastatură iluminată și sistem de operare macOS, fiind ideal pentru productivitate și utilizare zilnică.`,
     name_en: `Apple MacBook Air 15 M4 Z1HF000EV Laptop`,
@@ -1642,7 +1883,7 @@ const PRODUCTS = [
     specs: [['Ecran', '15,3" IPS, înaltă rezoluție'], ['Procesor', 'Apple M4'], ['Memorie RAM', '32 GB DDR5'], ['Stocare', '512 GB SSD'], ['Cameră', 'Full HD'], ['Tastatură', 'Iluminată'], ['Sistem de operare', 'macOS']],
   },
   {
-    id: 'laptop-6', cod: 'MK-LAP-06', category: 'laptopuri', img: 'laptop6', price: 4559,
+    id: 'laptop-6', cod: 'MK-LAP-06', category: 'laptopuri', img: 'laptop6', price: 4559, stoc: 10,
     name: `Laptop 25-26 de 15,6 inci pentru Windows 11, procesor cu 4 nuclee`,
     description: `Laptopul de 15,6” este echipat cu procesor Intel Celeron N5095, 32 GB RAM LPDDR4 și SSD, oferind performanță potrivită pentru activități de birou și studiu. Dispune de ecran Full HD IPS, cititor de amprentă și conectivitate Wi-Fi și Bluetooth.`,
     name_en: `15.6-inch Laptop for Windows 11, Quad-Core Processor`,
@@ -1656,7 +1897,7 @@ const PRODUCTS = [
 
   /* ---------- CONSUMABILE ȘI RECHIZITE ---------- */
   {
-    id: 'consumabil-1', cod: 'MK-CON-01', category: 'consumabile', img: 'consumabil1', price: 25,
+    id: 'consumabil-1', cod: 'MK-CON-01', category: 'consumabile', img: 'consumabil1', price: 25, stoc: 10,
     name: `Hârtie copiator A4 Niveus Fit 80 g/mp, 500 coli/top`,
     description: `Hârtia copiator Niveus Fit+ A4 este o hârtie de clasă B+, cu gramaj de 80 g/mp și grad ridicat de alb, potrivită pentru imprimare și copiere zilnică. Este recomandată pentru imprimante inkjet și laser, copiatoare și faxuri, oferind imprimări clare, atât alb-negru, cât și color.`,
     name_en: `Niveus Fit A4 Copier Paper, 80 g/m², 500 sheets/ream`,
@@ -1668,7 +1909,7 @@ const PRODUCTS = [
     specs: [['Format', 'A4'], ['Gramaj', '80 g/mp'], ['Cantitate', '500 coli/top'], ['Clasă', 'B+'], ['Compatibilitate', 'Imprimante inkjet și laser, copiatoare, faxuri']],
   },
   {
-    id: 'consumabil-2', cod: 'MK-CON-02', category: 'consumabile', img: 'consumabil2', price: 115,
+    id: 'consumabil-2', cod: 'MK-CON-02', category: 'consumabile', img: 'consumabil2', price: 115, stoc: 10,
     name: `Set de pixuri BIC Cristal - 1.0 mm, albastru, 50 buc`,
     description: `Pixul BIC Cristal albastru este un instrument de scris realizat din plastic, potrivit pentru școală și birou. Recomandat pentru copii de peste 6 ani și pentru elevii din clasele V–XII, acesta oferă o scriere clară și confortabilă în utilizarea zilnică.`,
     name_en: `BIC Cristal Pen Set - 1.0mm, Blue, 50 pcs`,
@@ -1680,7 +1921,7 @@ const PRODUCTS = [
     specs: [['Grosime vârf', '1.0 mm'], ['Culoare', 'Albastru'], ['Cantitate', '50 buc'], ['Material', 'Plastic'], ['Vârstă recomandată', 'Peste 6 ani']],
   },
   {
-    id: 'consumabil-3', cod: 'MK-CON-03', category: 'consumabile', img: 'consumabil3', price: 18,
+    id: 'consumabil-3', cod: 'MK-CON-03', category: 'consumabile', img: 'consumabil3', price: 18, stoc: 10,
     name: `Creioane grafit KOH-I-NOOR 2B / 5,6 mm, 6 buc`,
     description: `Creioanele grafit KOH-I-NOOR 2B, 5,6 mm sunt ideale pentru scriere, desen și schițe. Setul conține 6 creioane cu mină moale de tip 2B, care oferă linii clare și uniforme, fiind potrivite atât pentru uz școlar, cât și pentru activități artistice.`,
     name_en: `KOH-I-NOOR 2B Graphite Pencils, 5.6mm, 6 pcs`,
@@ -1692,7 +1933,7 @@ const PRODUCTS = [
     specs: [['Duritate', '2B (mină moale)'], ['Diametru', '5,6 mm'], ['Cantitate', '6 buc'], ['Utilizare', 'Scriere, desen, schițe']],
   },
   {
-    id: 'consumabil-4', cod: 'MK-CON-04', category: 'consumabile', img: 'consumabil4', price: 35,
+    id: 'consumabil-4', cod: 'MK-CON-04', category: 'consumabile', img: 'consumabil4', price: 35, stoc: 10,
     name: `Set caiete OXFORD Multicolor`,
     description: `Setul de caiete OXFORD Multicolor este potrivit pentru școală, facultate sau birou. Caietele au hârtie de calitate și coperți în culori variate, fiind ideale pentru organizarea notițelor și a activităților zilnice.`,
     name_en: `OXFORD Multicolor Notebook Set`,
@@ -1704,7 +1945,7 @@ const PRODUCTS = [
     specs: [['Brand', 'OXFORD'], ['Tip', 'Set caiete'], ['Coperți', 'Culori variate'], ['Utilizare', 'Școală, facultate, birou']],
   },
   {
-    id: 'consumabil-5', cod: 'MK-CON-05', category: 'consumabile', img: 'consumabil5', price: 25,
+    id: 'consumabil-5', cod: 'MK-CON-05', category: 'consumabile', img: 'consumabil5', price: 25, stoc: 10,
     name: `Dosare din plastic A4 cu capsă DONAU`,
     description: `Mapele din plastic A4 cu capsă DONAU sunt ideale pentru păstrarea și organizarea documentelor. Realizate din material PP rezistent, cu grosime de 180 μm, acestea protejează eficient actele și permit închiderea sigură cu ajutorul capsei. Setul conține 5 mape, potrivite pentru școală, birou sau arhivare.`,
     name_en: `DONAU A4 Plastic Snap Folders`,
@@ -1716,7 +1957,7 @@ const PRODUCTS = [
     specs: [['Format', 'A4'], ['Închidere', 'Capsă'], ['Material', 'PP'], ['Grosime', '180 μm'], ['Cantitate', '5 mape']],
   },
   {
-    id: 'consumabil-6', cod: 'MK-CON-06', category: 'consumabile', img: 'consumabil6', price: 55, oldPrice: 69,
+    id: 'consumabil-6', cod: 'MK-CON-06', category: 'consumabile', img: 'consumabil6', price: 55, oldPrice: 69, stoc: 10,
     name: `Cartuș Canon CLI-581 XXL CMYK, PGI-580 XXL, 5-pack`,
     description: `Setul de cartușe cu cerneală CLI-581/PGI-580 este compatibil cu imprimantele Canon și conține cartușe în variantă multipack. Acesta oferă imprimări clare și culori de calitate, fiind potrivit atât pentru documente, cât și pentru imagini.`,
     name_en: `Canon CLI-581 XXL CMYK, PGI-580 XXL Ink Cartridge, 5-pack`,
@@ -1832,8 +2073,8 @@ function photoFallback(img) {
   imgFallback(img);
 }
 
-/* Poză de știre lipsă → rămâne blocul gri cu „Imagine în curând”
-   (încercăm întâi și varianta .jpg a fișierului) */
+/* Poză de știre lipsă → zona de imagine devine un antet decorativ, în culorile firmei,
+   cu sigla MKTech (încercăm întâi și varianta .jpg a fișierului) */
 function newsImageFallback(img) {
   const src = img.getAttribute('src') || '';
   if (!img.dataset.altExt && src.endsWith('.png')) {
@@ -1841,7 +2082,14 @@ function newsImageFallback(img) {
     img.src = src.replace(/\.png$/, '.jpg');
     return;
   }
-  img.remove();
+  const media = img.closest('.news-card__media');
+  if (media) {
+    media.classList.add('news-card__media--brand');
+    media.setAttribute('aria-hidden', 'true');
+    media.innerHTML = '<span class="news-card__brand"><b>MK</b><span>TECH</span></span>';
+  } else {
+    img.remove();
+  }
 }
 
 /* Banner lipsă → rămâne vizibil fundalul de rezervă */
@@ -1930,6 +2178,9 @@ const ICON_PATHS = {
   gift: '<rect x="3.5" y="10.5" width="17" height="10" rx="1.5"/><path d="M2.5 7h19v3.5h-19zM12 7v13.5"/><path d="M12 7C10.6 3.4 6.5 3.2 6.5 5.4S10.4 7 12 7Zm0 0c1.4-3.6 5.5-3.8 5.5-1.6S13.6 7 12 7Z"/>',
   globe: '<circle cx="12" cy="12" r="9"/><path d="M3.5 9h17M3.5 15h17M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/>',
   news: '<path d="M4 5h11v14H4zM15 9h4a1 1 0 0 1 1 1v7.5a1.5 1.5 0 0 1-3 0V9"/><path d="M7 9h5M7 12.5h5M7 16h3"/>',
+  chat: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 4v-4h0A2.5 2.5 0 0 1 4 13.5v-8Z"/><path d="M8.5 9.5h.01M12 9.5h.01M15.5 9.5h.01"/>',
+  send: '<path d="M21 3 10.5 13.5M21 3l-6.5 18-4-7.5L3 9.5 21 3Z"/>',
+  filter: '<path d="M4 5h16l-6 7.5V19l-4 1.5v-8L4 5Z"/>',
   tag: '<path d="M3 12.2V4a1 1 0 0 1 1-1h8.2a1 1 0 0 1 .7.3l8 8a1 1 0 0 1 0 1.4l-8.2 8.2a1 1 0 0 1-1.4 0l-8-8a1 1 0 0 1-.3-.7Z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
 };
 
@@ -2157,6 +2408,7 @@ function headerMarkup() {
       </button>
 
       <ul class="nav-menu" id="nav-menu">
+        <li class="nav-item"><a class="nav-link${isActive('acasa')}" href="index.html">Acasă</a></li>
         <li class="nav-item nav-item--dropdown">
           <button class="nav-link nav-dropdown-toggle${isActive('produse')}${isActive('produs')}" type="button" aria-expanded="false" aria-controls="nav-dropdown-produse">
             Produse ${icon('chevronDown', 'nav-link__chevron')}
@@ -2168,7 +2420,6 @@ function headerMarkup() {
             <a class="nav-dropdown__all" href="produse.html">Vezi toate produsele ${icon('arrowRight')}</a>
           </div>
         </li>
-        <li class="nav-item"><a class="nav-link${isActive('acasa')}" href="index.html">Acasă</a></li>
         <li class="nav-item nav-item--dropdown">
           <a class="nav-link nav-dropdown-toggle${isActive('despre')}${isActive('organigrama')}${isActive('galerie')}" href="despre.html"
             aria-expanded="false" aria-controls="nav-dropdown-despre">
@@ -2212,26 +2463,22 @@ function firmaMarkup(extraClass = '') {
 
 function footerMarkup() {
   const year = new Date().getFullYear();
-  const socialItem = (key, label) => {
-    const href = CONFIG.social[key];
-    const external = /^https?:\/\//.test(href) ? ' target="_blank" rel="noopener"' : '';
-    return `<li><a class="social-link" href="${escapeHTML(href)}"${external} aria-label="MKTech pe ${label}">${BRAND_ICONS[key]}</a></li>`;
-  };
+  /* doar rețelele cu link real (care începe cu https://); restul nu apar deloc */
+  const socialLabels = { instagram: 'Instagram', tiktok: 'TikTok', facebook: 'Facebook' };
+  const socialLinks = Object.keys(socialLabels).filter((key) => /^https:\/\/\S+$/.test(String((CONFIG.social || {})[key] || '').trim()));
+  const socialItem = (key) =>
+    `<li><a class="social-link" href="${escapeHTML(CONFIG.social[key].trim())}" target="_blank" rel="noopener" aria-label="MKTech pe ${socialLabels[key]}">${BRAND_ICONS[key]}</a></li>`;
 
   return `
   <footer class="site-footer">
-    <div class="container footer-grid">
+    ${newsletterMarkup()}
+    <div class="container footer-grid footer-grid--5">
       <div class="footer-brand">
         <a class="footer-brand__logo" href="index.html" aria-label="MKTech — pagina principală">${logoMarkup('brand-logo--footer')}</a>
         <p class="footer-brand__name">MKTech</p>
         <p class="footer-brand__text">Echipamente IT și de birou: monitoare, periferice, unități PC, laptopuri, consumabile și rechizite.</p>
         ${firmaMarkup()}
-        <!-- Link-urile social media se completează în script.js → CONFIG.social (sus, în secțiunea 1) -->
-        <ul class="social-list">
-          ${socialItem('instagram', 'Instagram')}
-          ${socialItem('tiktok', 'TikTok')}
-          ${socialItem('facebook', 'Facebook')}
-        </ul>
+        ${socialLinks.length ? `<ul class="social-list">${socialLinks.map(socialItem).join('')}</ul>` : ''}
       </div>
 
       <div class="footer-col">
@@ -2263,6 +2510,16 @@ function footerMarkup() {
           <li><a href="cont.html">Autentificare / cont</a></li>
           <li><a href="favorite.html">Produse favorite</a></li>
           <li><a href="cos.html">Coșul de cumpărături</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-col">
+        <h2 class="footer-col__title">Informații</h2>
+        <ul>
+          <li><a href="termeni.html">Termeni și condiții</a></li>
+          <li><a href="retur.html">Livrare și retur</a></li>
+          <li><a href="confidentialitate.html">Confidențialitate (GDPR)</a></li>
+          <li><a href="faq.html">Întrebări frecvente</a></li>
         </ul>
       </div>
     </div>
@@ -2690,19 +2947,24 @@ function productCardMarkup(p, options = {}) {
   return `
   <article class="product-card${p.oldPrice ? ' product-card--sale' : ''}" data-product="${p.id}">
     <div class="product-card__media">
-      <img src="${img}" alt="${escapeHTML(productName(p))}" loading="lazy" onerror="imgFallback(this)">
+      <img src="${img}" alt="${escapeHTML(productName(p))}" width="1200" height="1000" loading="lazy" onerror="imgFallback(this)">
       ${discount ? `<span class="discount-badge">-${discount}%</span>` : ''}
     </div>
     ${favButtonMarkup(p, 'product-card__fav')}
     <div class="product-card__body">
       <span class="product-card__cat">${categoryName(cat, true)}</span>
       <h3 class="product-card__title"><a href="${url}" class="product-card__link">${escapeHTML(productName(p))}</a></h3>
+      ${cardRatingMarkup(p.id)}
       <p class="product-card__desc">${escapeHTML(truncate(productDescription(p), 115))}</p>
+      ${stockBadgeMarkup(p, 'stock-badge--card')}
       <div class="product-card__footer">
-        ${priceMarkup(p)}
+        <div class="product-card__pricebox">
+          ${priceMarkup(p)}
+          <span class="vat-note vat-note--card">TVA inclus</span>
+        </div>
         <div class="product-card__actions">
-          <button class="btn btn--primary btn--add" type="button" data-add-to-cart="${p.id}">
-            ${icon('cart')}<span class="btn__label">Adaugă în coș</span>
+          <button class="btn btn--primary btn--add" type="button" data-add-to-cart="${p.id}"${inStock(p) ? '' : ' disabled'}>
+            ${icon('cart')}<span class="btn__label">${inStock(p) ? 'Adaugă în coș' : 'Stoc epuizat'}</span>
           </button>
           ${removeBtn}
         </div>
@@ -2760,7 +3022,7 @@ function syncFavButtons(id) {
 
 function handleAddToCart(id, qty = 1, button = null) {
   const p = productById(id);
-  if (!p) return;
+  if (!p || !inStock(p)) return;
   Cart.add(id, qty);
   bumpBadge('[data-cart-count]');
   showToast({
@@ -3003,11 +3265,16 @@ function initCarousel(root) {
 
 function initHomePage() {
   initCarousel($('[data-carousel]'));
+  initVideoSection();
   renderGrid($('#featured-grid'), FEATURED_IDS.map(productById));
   renderGrid($('#deals-grid'), DEAL_IDS.map(productById));
 }
 
-/* ---------- 8.2 Catalog (produse.html) ---------- */
+/* ---------- 8.2 Catalog (produse.html) ----------
+   Filtre și sortare live: categorie, preț minim / maxim, „Doar la reducere”, „Doar în stoc”,
+   sortare (Recomandate = ordinea din PRODUCTS, preț crescător / descrescător, nume A–Z),
+   plus căutarea din bara catalogului. Totul se aplică pe loc, fără reîncărcarea paginii.
+   Linkurile produse.html#monitoare (meniu, footer, bannere) selectează categoria respectivă. */
 function initCatalogPage() {
   CATEGORIES.forEach((c) => {
     renderGrid($(`[data-category-grid="${c.id}"]`), productsInCategory(c.id));
@@ -3019,41 +3286,126 @@ function initCatalogPage() {
   const empty = $('#catalog-empty');
   const pills = $$('.catalog-pill');
 
-  window.applyCatalogFilter = (rawQuery, scrollToResults = false) => {
-    const query = String(rawQuery || '');
-    if (input.value !== query) input.value = query;
+  const f = {
+    cat: $('#filter-cat'),
+    min: $('#filter-min'),
+    max: $('#filter-max'),
+    sale: $('#filter-sale'),
+    stock: $('#filter-stock'),
+    sort: $('#filter-sort'),
+  };
+  const countEl = $('[data-filter-count]');
+  const badge = $('[data-filter-badge]');
+  const panelToggle = $('.catalog-filters__toggle');
+  const panel = $('#catalog-filters-panel');
+  const sortedSection = $('#catalog-toate');
+  const sortedGrid = sortedSection ? $('[data-sorted-grid]', sortedSection) : null;
+  /* fiecare card își ține minte grila categoriei lui, ca să poată fi pus înapoi */
+  const toateCardurile = CATEGORIES.flatMap((c) => {
+    const home = $(`[data-category-grid="${c.id}"]`);
+    return $$('.product-card', home).map((card) => ({ card, home, cat: c.id, p: productById(card.dataset.product) }));
+  });
+
+  const pretDin = (el) => {
+    const v = parseFloat(String(el.value).replace(',', '.'));
+    return Number.isFinite(v) && v >= 0 ? v : null;
+  };
+  const ordineInitiala = new Map(PRODUCTS.map((p, i) => [p.id, i]));
+  const locale = { ro: 'ro', en: 'en', es: 'es', de: 'de' }[CURRENT_LANG] || 'ro';
+  const comparatori = {
+    rec: (a, b) => ordineInitiala.get(a.id) - ordineInitiala.get(b.id),
+    asc: (a, b) => a.price - b.price || ordineInitiala.get(a.id) - ordineInitiala.get(b.id),
+    desc: (a, b) => b.price - a.price || ordineInitiala.get(a.id) - ordineInitiala.get(b.id),
+    az: (a, b) => productName(a).localeCompare(productName(b), locale, { sensitivity: 'base' }),
+  };
+
+  /* produsul trece de toate filtrele, în afară de categorie (categoria se verifică separat,
+     ca pastilele să arate câte produse are fiecare categorie cu filtrele curente) */
+  const treceFiltrele = (p, matches) => {
+    const min = pretDin(f.min);
+    const max = pretDin(f.max);
+    if (matches && !matches.has(p.id)) return false;
+    if (min !== null && p.price < min) return false;
+    if (max !== null && p.price > max) return false;
+    if (f.sale.checked && !p.oldPrice) return false;
+    if (f.stock.checked && !inStock(p)) return false;
+    return true;
+  };
+
+  const filtreActive = () =>
+    [f.cat.value, f.min.value, f.max.value].filter((v) => String(v).trim() !== '').length +
+    (f.sale.checked ? 1 : 0) +
+    (f.stock.checked ? 1 : 0) +
+    (f.sort.value !== 'rec' ? 1 : 0);
+
+  const seteazaHash = (cat) => {
+    try {
+      const url = new URL(window.location.href);
+      url.hash = cat ? `#${cat}` : '';
+      history.replaceState(null, '', url.pathname + url.search + url.hash);
+    } catch (e) {
+      /* fișier deschis local (file://) — nu e o problemă */
+    }
+  };
+
+  const aplica = () => {
+    const query = input.value;
     clearBtn.hidden = !query;
     const trimmed = query.trim();
     const matches = trimmed ? new Set(searchProducts(trimmed).map((p) => p.id)) : null;
-    let visibleTotal = 0;
+    const catAles = f.cat.value;
+    const compara = comparatori[f.sort.value] || comparatori.rec;
+    let total = 0;
+
+    /* sortare după preț/nume fără categorie aleasă → o singură listă, ordonată pe tot catalogul;
+       altfel, fiecare card stă în secțiunea categoriei lui (ordonat în interiorul ei) */
+    const listaUnica = Boolean(sortedSection) && f.sort.value !== 'rec' && !catAles;
+    [...toateCardurile]
+      .sort((a, b) => compara(a.p, b.p))
+      .forEach(({ card, home }) => (listaUnica ? sortedGrid : home).appendChild(card));
 
     CATEGORIES.forEach((c) => {
       const section = $(`#${c.id}`);
-      let visible = 0;
-      $$('.product-card', section).forEach((card) => {
-        const show = !matches || matches.has(card.dataset.product);
-        card.hidden = !show;
-        if (show) visible++;
+      const carduri = toateCardurile.filter((x) => x.cat === c.id).map((x) => x.card);
+
+      let potrivite = 0;
+      carduri.forEach((card) => {
+        const ok = treceFiltrele(productById(card.dataset.product), matches);
+        card.hidden = !ok || (catAles && catAles !== c.id);
+        if (ok) potrivite++;
       });
-      section.hidden = visible === 0;
-      $('[data-category-count]', section).textContent = visible === 1 ? '1 produs' : `${visible} produse`;
+      const vizibile = catAles && catAles !== c.id ? 0 : potrivite;
+      section.hidden = listaUnica || vizibile === 0;
+      $('[data-category-count]', section).textContent = vizibile === 1 ? '1 produs' : `${vizibile} produse`;
+
       const pill = pills.find((p) => p.dataset.target === c.id);
       if (pill) {
-        pill.classList.toggle('is-disabled', visible === 0);
-        $('.catalog-pill__count', pill).textContent = visible;
+        pill.classList.toggle('is-disabled', potrivite === 0);
+        pill.classList.toggle('is-active', catAles === c.id);
+        pill.setAttribute('aria-pressed', String(catAles === c.id));
+        $('.catalog-pill__count', pill).textContent = potrivite;
       }
-      visibleTotal += visible;
+      total += vizibile;
     });
 
-    empty.hidden = visibleTotal > 0;
+    if (sortedSection) {
+      sortedSection.hidden = !listaUnica || total === 0;
+      $('[data-category-count]', sortedSection).textContent = total === 1 ? '1 produs' : `${total} produse`;
+    }
+
+    countEl.textContent = total === 1 ? '1 produs găsit' : `${total} produse găsite`;
+    const active = filtreActive() + (trimmed ? 1 : 0);
+    badge.hidden = active === 0;
+    badge.textContent = active;
+    empty.hidden = total > 0;
+
     if (trimmed) {
-      summary.innerHTML = `<strong>${visibleTotal}</strong> ${visibleTotal === 1 ? 'produs găsit' : 'produse găsite'} pentru „${escapeHTML(trimmed)}”
+      summary.innerHTML = `<strong>${total}</strong> ${total === 1 ? 'produs găsit' : 'produse găsite'} pentru „${escapeHTML(trimmed)}”
         <button type="button" class="link-btn" data-clear-filter>Afișează toate produsele</button>`;
       summary.hidden = false;
     } else {
       summary.hidden = true;
     }
-    $$('[data-empty-query]').forEach((el) => (el.textContent = trimmed));
 
     try {
       const url = new URL(window.location.href);
@@ -3063,11 +3415,39 @@ function initCatalogPage() {
     } catch (e) {
       /* unele browsere nu permit asta pentru fișiere deschise local (file://) — nu e o problemă */
     }
-
-    if (scrollToResults) $('.catalog-toolbar').scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'start' });
   };
 
-  input.addEventListener('input', () => window.applyCatalogFilter(input.value));
+  const scrollLaRezultate = () =>
+    $('.catalog-toolbar').scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'start' });
+
+  /* folosită și de căutarea din header (initSearch), când ești deja pe produse.html */
+  window.applyCatalogFilter = (rawQuery, scrollToResults = false) => {
+    input.value = String(rawQuery || '');
+    aplica();
+    if (scrollToResults) scrollLaRezultate();
+  };
+
+  const selecteazaCategoria = (cat, { scroll = false } = {}) => {
+    f.cat.value = categoryById(cat) ? cat : '';
+    seteazaHash(f.cat.value);
+    aplica();
+    if (scroll) scrollLaRezultate();
+  };
+
+  const reseteaza = () => {
+    input.value = '';
+    f.cat.value = '';
+    f.min.value = '';
+    f.max.value = '';
+    f.sale.checked = false;
+    f.stock.checked = false;
+    f.sort.value = 'rec';
+    seteazaHash('');
+    aplica();
+  };
+
+  /* evenimente: totul se aplică imediat */
+  input.addEventListener('input', aplica);
   input.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && input.value) window.applyCatalogFilter('');
   });
@@ -3076,45 +3456,47 @@ function initCatalogPage() {
     window.applyCatalogFilter('');
     input.focus();
   });
+  f.cat.addEventListener('change', () => selecteazaCategoria(f.cat.value));
+  [f.min, f.max].forEach((el) => el.addEventListener('input', aplica));
+  [f.sale, f.stock, f.sort].forEach((el) => el.addEventListener('change', aplica));
+  panel.addEventListener('submit', (e) => e.preventDefault());
+
   document.addEventListener('click', (e) => {
     if (e.target.closest('[data-clear-filter]')) window.applyCatalogFilter('');
+    if (e.target.closest('[data-filter-reset]')) reseteaza();
   });
 
-  // Pastilele de categorie: dacă secțiunea e ascunsă de filtru, resetăm filtrul
+  /* pastilele de categorie: selectează categoria (al doilea click → „Toate”) */
   pills.forEach((pill) =>
-    pill.addEventListener('click', () => {
-      if ($(`#${pill.dataset.target}`).hidden) window.applyCatalogFilter('');
+    pill.addEventListener('click', (e) => {
+      e.preventDefault();
+      selecteazaCategoria(f.cat.value === pill.dataset.target ? '' : pill.dataset.target);
     })
   );
 
-  // Evidențiază categoria vizibilă în bara de pastile
-  if ('IntersectionObserver' in window) {
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (!entry.isIntersecting) return;
-          pills.forEach((p) => p.classList.toggle('is-active', p.dataset.target === entry.target.id));
-        });
-      },
-      { rootMargin: '-40% 0px -55% 0px' }
-    );
-    CATEGORIES.forEach((c) => observer.observe($(`#${c.id}`)));
-  }
+  /* pe telefon, filtrele stau strânse sub butonul „Filtre” */
+  panelToggle.addEventListener('click', () => {
+    const open = panelToggle.getAttribute('aria-expanded') !== 'true';
+    panelToggle.setAttribute('aria-expanded', String(open));
+    panel.classList.toggle('is-open', open);
+  });
+
+  /* categoria din link (#laptopuri) — la încărcare și când se schimbă din meniu */
+  const categorieDinHash = () => decodeURIComponent(window.location.hash.slice(1));
+  window.addEventListener('hashchange', () => {
+    const cat = categorieDinHash();
+    if (categoryById(cat)) selecteazaCategoria(cat, { scroll: true });
+  });
 
   const params = new URLSearchParams(window.location.search);
-  const initialQuery = params.get('q') || '';
-  window.applyCatalogFilter(initialQuery);
-  if (initialQuery) {
+  input.value = params.get('q') || '';
+  if (input.value) {
     const headerInput = $('#site-search');
-    if (headerInput) headerInput.value = initialQuery;
+    if (headerInput) headerInput.value = input.value;
   }
-
-  // Grilele sunt randate din JS, deci facem noi scroll la ancora (#laptopuri etc.)
-  const hash = decodeURIComponent(window.location.hash.slice(1));
-  if (hash && categoryById(hash)) {
-    if ($(`#${hash}`).hidden) window.applyCatalogFilter('');
-    $(`#${hash}`).scrollIntoView({ block: 'start', behavior: 'instant' });
-  }
+  const hash = categorieDinHash();
+  f.cat.value = categoryById(hash) ? hash : '';
+  aplica();
 }
 
 /* ---------- 8.3 Pagina de produs (produs.html?id=...) ---------- */
@@ -3187,7 +3569,7 @@ function initProductPage() {
     <div class="product-layout">
       <div class="gallery">
         <div class="gallery__main">
-          <img class="gallery__main-img" id="gallery-main" src="${images[0]}" alt="${escapeHTML(productName(p))} — imaginea 1" onerror="imgFallback(this)">
+          <img class="gallery__main-img" id="gallery-main" src="${images[0]}" alt="${escapeHTML(productName(p))} — imaginea 1" width="1200" height="1000" fetchpriority="high" onerror="imgFallback(this)">
           ${discount ? `<span class="discount-badge discount-badge--lg">-${discount}%</span>` : ''}
           <button class="gallery__nav gallery__nav--prev" type="button" aria-label="Imaginea anterioară">${icon('chevronLeft')}</button>
           <button class="gallery__nav gallery__nav--next" type="button" aria-label="Imaginea următoare">${icon('chevronRight')}</button>
@@ -3201,17 +3583,21 @@ function initProductPage() {
         <h1 class="product-info__title">${escapeHTML(productName(p))}</h1>
         <p class="product-info__code">Cod produs: <span>${escapeHTML(p.cod || p.id.toUpperCase())}</span></p>
 
+        <a class="rating-summary" href="#recenzii" data-rating-summary hidden></a>
+
         <div class="product-info__price">
           ${priceMarkup(p, 'price--lg')}
+          <p class="vat-note">Prețul include TVA</p>
           ${p.oldPrice ? `<p class="product-info__save">${icon('tag')} Economisești ${formatPrice(p.oldPrice - p.price)} (-${discount}%)</p>` : ''}
+          ${stockBadgeMarkup(p, 'stock-badge--lg')}
         </div>
 
         <p class="product-info__desc">${escapeHTML(productDescription(p))}</p>
 
         <div class="purchase">
           ${qtyStepperMarkup('product-qty', 1, 'Cantitate')}
-          <button class="btn btn--primary btn--lg purchase__add" type="button" data-add-to-cart="${p.id}" data-qty-from="#product-qty">
-            ${icon('cart')}<span class="btn__label">Adaugă în coș</span>
+          <button class="btn btn--primary btn--lg purchase__add" type="button" data-add-to-cart="${p.id}" data-qty-from="#product-qty"${inStock(p) ? '' : ' disabled'}>
+            ${icon('cart')}<span class="btn__label">${inStock(p) ? 'Adaugă în coș' : 'Stoc epuizat'}</span>
           </button>
           <button class="fav-btn fav-btn--wide${Favorites.has(p.id) ? ' is-active' : ''}" type="button" data-fav="${p.id}"
             aria-pressed="${Favorites.has(p.id)}" aria-label="${Favorites.has(p.id) ? 'Elimină de la favorite' : 'Adaugă la favorite'}: ${escapeHTML(productName(p))}">
@@ -3239,6 +3625,8 @@ function initProductPage() {
       </dl>
     </section>
 
+    <section class="reviews" id="recenzii" aria-labelledby="reviews-title" data-product-reviews="${p.id}"></section>
+
     ${
       related.length
         ? `<section class="section related" aria-labelledby="related-title">
@@ -3253,6 +3641,7 @@ function initProductPage() {
 
   renderGrid($('#related-grid'), related);
   bindQtyStepper($('.purchase .qty-stepper', root));
+  initProductReviews(p);
 
   // Galerie: imagine mare + 3 miniaturi (celelalte 3 poze). Click pe miniatură → devine imaginea mare.
   const mainImg = $('#gallery-main');
@@ -3279,7 +3668,7 @@ function initProductPage() {
     thumbsWrap.innerHTML = images
       .map((src, i) => (i === current ? '' : `
         <button class="gallery__thumb" type="button" data-index="${i}" aria-label="Arată imaginea ${i + 1}">
-          <img src="${src}" alt="" loading="lazy" onerror="imgFallback(this)">
+          <img src="${src}" alt="" width="1200" height="1000" loading="lazy" onerror="imgFallback(this)">
         </button>`))
       .join('');
   }
@@ -3322,7 +3711,7 @@ function startCartPage() {
     return `
     <li class="cart-line" data-line="${p.id}">
       <a class="cart-line__media" href="${url}" tabindex="-1" aria-hidden="true">
-        <img src="${productImages(p)[0]}" alt="" loading="lazy" onerror="imgFallback(this)">
+        <img src="${productImages(p)[0]}" alt="" width="1200" height="1000" loading="lazy" onerror="imgFallback(this)">
       </a>
       <div class="cart-line__info">
         <span class="cart-line__cat">${categoryName(cat, true)}</span>
@@ -3487,7 +3876,7 @@ function startCartPage() {
               <div class="field checkout-check">
                 <label class="checkout-check__label">
                   <input type="checkbox" id="cart-gdpr">
-                  <span>Sunt de acord cu prelucrarea datelor pentru procesarea comenzii.</span>
+                  <span>${acordTermeniMarkup()}</span>
                 </label>
                 <p class="field__error" aria-live="polite"></p>
               </div>
@@ -3525,6 +3914,7 @@ function startCartPage() {
             <div><dt>Transport</dt><dd data-summary-transport></dd></div>
             <div class="summary-card__total"><dt>Total</dt><dd data-summary-total></dd></div>
           </dl>
+          <p class="vat-note vat-note--summary">Prețul include TVA</p>
           <ul class="checkout-info">
             <li>${icon('truck')}<span>Cost transport: 15 lei (gratuit pentru comenzi peste 300 lei).</span></li>
             <li>${icon('clock')}<span>Termen de livrare: 2–5 zile lucrătoare.</span></li>
@@ -4005,12 +4395,14 @@ function initAccountPage() {
   renderDashboard();
 }
 
-/* ---------- 8.7 Contact (contact.html) ----------
-   ⚠️ Formularul NU poate trimite emailuri singur (site static, fără server).
-   - Dacă CONFIG.contactFormEndpoint e gol (''), mesajul NU se trimite nicăieri:
-     doar se validează câmpurile și se afișează un mesaj de succes SIMULAT.
-   - Dacă lipești acolo endpoint-ul Formspree (vezi CONFIG, sus în fișier),
-     mesajele se trimit real, prin fetch, către Formspree → ajung pe emailul tău. */
+/* ---------- 8.7 Contact (contact.html) — „Trimite-ne un mesaj” ----------
+   - Mesajul se salvează în Supabase, tabela „mesaje” (nume, email, mesaj, created_at).
+   - Dacă CONFIG.contactFormEndpoint conține un link Formspree, mesajul se trimite
+     și acolo, ca să ajungă pe email. Dacă e gol, rămâne doar salvarea în Supabase.
+   - Anti-spam: câmp ascuns (honeypot) și maximum un mesaj la 30 de secunde. */
+const CONTACT_PAUZA_MS = 30000;
+const CONTACT_ULTIMUL_KEY = 'mktech_ultimul_mesaj';
+
 function initContactPage() {
   const form = $('#contact-form');
   if (!form) return;
@@ -4019,52 +4411,94 @@ function initContactPage() {
   const name = $('#contact-name');
   const email = $('#contact-email');
   const message = $('#contact-message');
+  const acord = $('#contact-acord');
+  const honeypot = $('#contact-website');
+  const status = $('#contact-status');
   const counter = $('#contact-message-count');
-  const isLive = Boolean(CONFIG.contactFormEndpoint);
+  const formspree = /^https:\/\/formspree\.io\/\S+$/.test(String(CONFIG.contactFormEndpoint || '').trim())
+    ? CONFIG.contactFormEndpoint.trim()
+    : '';
 
-  $$('[data-contact-mode]').forEach((el) => (el.hidden = el.dataset.contactMode !== (isLive ? 'live' : 'demo')));
+  const arataStatus = (text) => {
+    status.textContent = text || '';
+    status.hidden = !text;
+  };
 
   [name, email, message].forEach((input) => input.addEventListener('input', () => setFieldError(input, '')));
+  acord.addEventListener('change', () => setFieldError(acord, ''));
   if (counter) {
     const updateCount = () => (counter.textContent = `${message.value.length} / ${message.maxLength}`);
     message.addEventListener('input', updateCount);
     updateCount();
   }
 
+  const arataSucces = (prenume) => {
+    $('[data-success-title]', success).textContent = prenume ? `Mulțumim, ${prenume}!` : 'Mulțumim!';
+    form.hidden = true;
+    success.hidden = false;
+    success.focus();
+    form.reset();
+    arataStatus('');
+  };
+
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
+    arataStatus('');
     const valid = validateFields([
       { input: name, check: (v) => (v.trim().length < 2 ? 'Introdu numele tău.' : '') },
       { input: email, check: (v) => (!v.trim() ? 'Introdu adresa de email.' : !EMAIL_RE.test(v.trim()) ? 'Adresa de email nu este validă.' : '') },
       { input: message, check: (v) => (v.trim().length < 10 ? 'Mesajul trebuie să aibă cel puțin 10 caractere.' : '') },
+      { input: acord, check: () => (acord.checked ? '' : 'Bifează acordul cu Politica de confidențialitate.') },
     ]);
     if (!valid) return;
 
+    const prenume = name.value.trim().split(/\s+/)[0];
+    if (honeypot && honeypot.value) {
+      arataSucces(prenume); // robot: nu trimitem nimic
+      return;
+    }
+
+    const ultimul = Number(storage.get(CONTACT_ULTIMUL_KEY, 0)) || 0;
+    if (Date.now() - ultimul < CONTACT_PAUZA_MS) {
+      arataStatus('Ai trimis deja un mesaj. Mai așteaptă 30 de secunde înainte de următorul.');
+      return;
+    }
+
+    const rand = {
+      nume: name.value.trim().slice(0, 100),
+      email: email.value.trim().slice(0, 254),
+      mesaj: message.value.trim().slice(0, 1000),
+    };
+
     submitBtn.disabled = true;
     submitBtn.classList.add('is-loading');
-
     try {
-      if (isLive) {
-        const response = await fetch(CONFIG.contactFormEndpoint, {
-          method: 'POST',
-          body: new FormData(form),
-          headers: { Accept: 'application/json' },
-        });
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      } else {
-        await new Promise((resolve) => setTimeout(resolve, 600)); // simulare trimitere
-      }
-      $('[data-success-name]', success).textContent = name.value.trim().split(' ')[0];
-      form.hidden = true;
-      success.hidden = false;
-      success.focus();
-      form.reset();
+      await MKDB.insert('mesaje', rand);
     } catch (err) {
-      showToast({ type: 'info', title: 'Mesajul nu a putut fi trimis', message: 'Verifică conexiunea la internet și încearcă din nou.', duration: 5000 });
-    } finally {
       submitBtn.disabled = false;
       submitBtn.classList.remove('is-loading');
+      arataStatus('Mesajul nu a putut fi trimis. Încearcă din nou sau scrie-ne la mktech2026@yahoo.com.');
+      return;
     }
+
+    storage.set(CONTACT_ULTIMUL_KEY, Date.now());
+
+    /* opțional: copie pe email prin Formspree (mesajul e deja salvat, deci o eroare aici nu contează) */
+    if (formspree) {
+      try {
+        await fetch(formspree, {
+          method: 'POST',
+          headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ...rand, _subject: `Mesaj nou de pe site-ul MKTech — ${rand.nume}` }),
+        });
+      } catch (err) {
+        /* mesajul rămâne salvat în Supabase */
+      }
+    }
+
+    submitBtn.disabled = false;
+    submitBtn.classList.remove('is-loading');
+    arataSucces(prenume);
   });
 
   $('[data-contact-again]', success).addEventListener('click', () => {
@@ -4189,8 +4623,7 @@ function initNewsPage() {
           ${
             item.imagine
               ? `<p class="news-card__media">
-                  <span class="news-card__soon">Imagine în curând</span>
-                  <img src="${imgPath(item.imagine)}" alt="" loading="lazy" onerror="newsImageFallback(this)">
+                  <img src="${imgPath(item.imagine)}" alt="" width="1600" height="900" loading="lazy" onerror="newsImageFallback(this)">
                 </p>`
               : ''
           }
@@ -4245,20 +4678,29 @@ function initPriceListPage() {
 }
 
 /* ---------- 8.11 Galerie foto (galerie.html) + lupa pentru imagini ----------
-   Pozele sunt imagini/poza1.png … imagini/poza20.png (numărul: CONFIG.galleryCount).
-   Pozele care lipsesc apar ca bloc gri „Imagine în curând” și sunt sărite în lupă. */
+   Pozele sunt imagini/echipa1…5 și imagini/poza1.png … poza20.png (numărul: CONFIG.galleryCount).
+   Se afișează DOAR pozele care există: o poză care nu se încarcă e scoasă din grilă și din lupă. */
 
-/* poză lipsă într-o galerie / organigramă → rămâne blocul gri */
+/* poză lipsă într-o galerie / organigramă → elementul dispare complet
+   (încercăm întâi și varianta .jpg / .png a fișierului) */
 function zoomImageFallback(img) {
   const src = img.getAttribute('src') || '';
-  if (!img.dataset.altExt && src.endsWith('.png')) {
+  if (!img.dataset.altExt && /\.(png|jpg)$/.test(src)) {
     img.dataset.altExt = '1';
-    img.src = src.replace(/\.png$/, '.jpg');
+    const alt = src.endsWith('.png') ? src.replace(/\.png$/, '.jpg') : src.replace(/\.jpg$/, '.png');
+    img.src = alt;
+    const frame = img.closest('[data-zoom]');
+    if (frame) frame.dataset.zoom = alt;
     return;
   }
   const frame = img.closest('[data-zoom]');
-  if (frame) frame.classList.add('is-empty');
-  img.remove();
+  const removeSel = frame && frame.dataset.zoomRemove;
+  if (removeSel) $$(removeSel).forEach((el) => el.remove());
+  else (frame || img).remove();
+  const pair = $('.org-pair');
+  if (pair) pair.classList.toggle('org-pair--single', pair.children.length <= 2);
+  const grid = $('#gallery-root .photo-grid');
+  if (grid && !grid.children.length) grid.hidden = true;
 }
 
 /* Lupa (lightbox): o singură fereastră, folosită de toate paginile */
@@ -4324,19 +4766,21 @@ const Lightbox = {
   },
 };
 
-/* imaginile marcate cu data-zoom se deschid în lupă (ex. cele 2 organigrame) */
+/* imaginile marcate cu data-zoom se deschid în lupă (ex. organigramele, galeria).
+   Lista se citește la fiecare click, deci pozele scoase din pagină nu mai apar
+   nici în lupă, iar contorul („2 / 5”) se adaptează singur. */
 function initZoomImages() {
-  const frames = $$('[data-zoom]');
-  if (!frames.length) return;
-  frames.forEach((frame) => {
-    frame.addEventListener('click', () => {
-      const available = frames.filter((f) => !f.classList.contains('is-empty'));
-      if (frame.classList.contains('is-empty')) return;
-      Lightbox.open(
-        available.map((f) => ({ src: f.dataset.zoom, alt: f.dataset.zoomAlt || '' })),
-        available.indexOf(frame)
-      );
-    });
+  if (document.body.dataset.zoomReady) return;
+  document.body.dataset.zoomReady = '1';
+  document.addEventListener('click', (e) => {
+    const frame = e.target.closest('[data-zoom]');
+    if (!frame || !frame.isConnected) return;
+    const available = $$('[data-zoom]').filter((f) => $('img', f) && !f.classList.contains('is-empty'));
+    if (!available.includes(frame)) return;
+    Lightbox.open(
+      available.map((f) => ({ src: f.dataset.zoom, alt: f.dataset.zoomAlt || '' })),
+      available.indexOf(frame)
+    );
   });
 }
 
@@ -4356,14 +4800,891 @@ function initGalleryPage() {
         .map(
           (fisier, i) => `
         <button class="photo-item" type="button" data-zoom="${imgPath(fisier)}" data-zoom-alt="Echipa MKTech — fotografia ${i + 1}">
-          <span class="photo-item__soon">Imagine în curând</span>
-          <img src="${imgPath(fisier)}" alt="Echipa MKTech — fotografia ${i + 1}" loading="lazy" onerror="zoomImageFallback(this)">
+          <img src="${imgPath(fisier)}" alt="Echipa MKTech — fotografia ${i + 1}" width="800" height="800" ${i < 4 ? '' : 'loading="lazy" '}onerror="zoomImageFallback(this)">
         </button>`
         )
         .join('')}
     </div>`;
 
   initZoomImages();
+}
+
+/* =====================================================================
+   10. STOC, TVA, SUPABASE, RECENZII, NEWSLETTER, VIDEO, FAQ, ASISTENT
+   ===================================================================== */
+
+/* Text care conține numere sau formatări diferite pe limbi (ex. „4,5 din 5”):
+   primește variantele { ro, en, es, de } și o întoarce pe cea a limbii curente. */
+function pick(variants) {
+  return variants[CURRENT_LANG] || variants.ro;
+}
+
+const LOCALES = { ro: 'ro-RO', en: 'en-GB', es: 'es-ES', de: 'de-DE' };
+
+/* ---------- 10.1 Stoc ----------
+   Fiecare produs din PRODUCTS are câmpul `stoc` (număr). Afișare:
+   > 3 → „● În stoc” (verde) · 1–3 → „Stoc limitat” (portocaliu) · 0 → „Stoc epuizat” (gri).
+   La stoc 0 butonul de coș e dezactivat, iar produsul nu apare în formularul de comandă. */
+const stocProdus = (p) => (typeof p.stoc === 'number' && p.stoc >= 0 ? Math.floor(p.stoc) : 10);
+const inStock = (p) => stocProdus(p) > 0;
+
+function stockBadgeMarkup(p, cls = '') {
+  const n = stocProdus(p);
+  if (n === 0) return `<p class="stock-badge stock-badge--out ${cls}">Stoc epuizat</p>`;
+  if (n <= 3) return `<p class="stock-badge stock-badge--low ${cls}">Stoc limitat</p>`;
+  return `<p class="stock-badge stock-badge--in ${cls}"><span class="stock-badge__dot" aria-hidden="true">●</span> <span>În stoc</span></p>`;
+}
+
+/* Bifa de acord din coș și din formularul de comandă (linkurile se deschid în aceeași fereastră) */
+function acordTermeniMarkup() {
+  return 'Sunt de acord cu <a href="termeni.html">Termenii și condițiile</a> și cu <a href="confidentialitate.html">Politica de confidențialitate</a>.';
+}
+
+/* ---------- 10.2 Supabase (fără bibliotecă: API-ul REST, prin fetch) ----------
+   Folosește aceleași chei ca formularul de comandă (config.js → SUPABASE_URL, SUPABASE_ANON_KEY).
+   Tabelele `mesaje`, `recenzii`, `abonati` se creează cu supabase-final.sql.
+   Până rulezi SQL-ul, cererile eșuează „curat”: fiecare secțiune își afișează mesajul ei. */
+const MKDB = {
+  config() {
+    if (typeof MKTECH_CONFIG !== 'object' || !MKTECH_CONFIG) return null;
+    const url = String(MKTECH_CONFIG.SUPABASE_URL || '').trim().replace(/\/+$/, '');
+    const key = String(MKTECH_CONFIG.SUPABASE_ANON_KEY || '').trim();
+    if (!/^https:\/\//.test(url) || !key || key.startsWith('PUNE_AICI')) return null;
+    return { url, key };
+  },
+
+  async request(table, { method = 'GET', query = '', body = null, prefer = '' } = {}) {
+    const cfg = this.config();
+    if (!cfg) {
+      const err = new Error('Supabase neconfigurat');
+      err.code = 'neconfigurat';
+      throw err;
+    }
+    const headers = { apikey: cfg.key, Authorization: `Bearer ${cfg.key}` };
+    if (body) headers['Content-Type'] = 'application/json';
+    if (prefer) headers.Prefer = prefer;
+
+    const controller = typeof AbortController === 'function' ? new AbortController() : null;
+    const timer = controller ? setTimeout(() => controller.abort(), 12000) : null;
+    try {
+      const res = await fetch(`${cfg.url}/rest/v1/${table}${query ? `?${query}` : ''}`, {
+        method,
+        headers,
+        body: body ? JSON.stringify(body) : undefined,
+        signal: controller ? controller.signal : undefined,
+      });
+      if (!res.ok) {
+        let info = {};
+        try {
+          info = await res.json();
+        } catch (e) {
+          /* răspuns fără JSON */
+        }
+        const err = new Error(info.message || `HTTP ${res.status}`);
+        err.status = res.status;
+        err.code = info.code || '';
+        throw err;
+      }
+      if (method !== 'GET' || res.status === 204) return null;
+      return await res.json();
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  },
+
+  insert(table, row) {
+    return this.request(table, { method: 'POST', body: row, prefer: 'return=minimal' });
+  },
+
+  select(table, query) {
+    return this.request(table, { query });
+  },
+};
+
+/* ---------- 10.3 Stele și rating ---------- */
+function formatRating(value) {
+  const rotunjit = Math.round(value * 10) / 10;
+  return rotunjit.toLocaleString(LOCALES[CURRENT_LANG] || 'ro-RO', {
+    minimumFractionDigits: rotunjit % 1 ? 1 : 0,
+    maximumFractionDigits: 1,
+  });
+}
+
+function reviewsCountText(n) {
+  return pick({
+    ro: n === 1 ? '1 recenzie' : n % 100 >= 20 || n === 0 ? `${n} de recenzii` : `${n} recenzii`,
+    en: n === 1 ? '1 review' : `${n} reviews`,
+    es: n === 1 ? '1 reseña' : `${n} reseñas`,
+    de: n === 1 ? '1 Bewertung' : `${n} Bewertungen`,
+  });
+}
+
+function ratingLabel(value) {
+  const v = formatRating(value);
+  return pick({ ro: `${v} din 5 stele`, en: `${v} out of 5 stars`, es: `${v} de 5 estrellas`, de: `${v} von 5 Sternen` });
+}
+
+/* 5 stele, umplute proporțional cu nota (ex. 4,5 → patru stele și jumătate) */
+function starsMarkup(value, cls = '') {
+  const pct = Math.max(0, Math.min(100, (value / 5) * 100));
+  return `<span class="stars ${cls}" role="img" aria-label="${escapeHTML(ratingLabel(value))}">
+    <span class="stars__base" aria-hidden="true">★★★★★</span><span class="stars__fill" style="width:${pct}%" aria-hidden="true">★★★★★</span>
+  </span>`;
+}
+
+/* rezumatul notelor pentru carduri: { produs_id: { suma, numar } } */
+let RATINGS = null;
+const RATINGS_CACHE_KEY = 'mktech_rating_cache';
+
+function cardRatingMarkup(id) {
+  const r = RATINGS && RATINGS[id];
+  if (!r || !r.numar) return '';
+  const medie = r.suma / r.numar;
+  return `<p class="card-rating">${starsMarkup(medie, 'stars--sm')}<span class="card-rating__count">(${r.numar})</span></p>`;
+}
+
+function decorateCardRatings() {
+  if (!RATINGS) return;
+  $$('.product-card[data-product]').forEach((card) => {
+    if ($('.card-rating', card)) return;
+    const html = cardRatingMarkup(card.dataset.product);
+    const title = $('.product-card__title', card);
+    if (html && title) title.insertAdjacentHTML('afterend', html);
+  });
+}
+
+/* Stelele de pe carduri apar doar dacă produsul are recenzii.
+   Rezumatul se citește o dată și se ține 5 minute în sessionStorage. */
+async function loadCardRatings() {
+  if (!$('.product-card') || !MKDB.config()) return;
+  try {
+    const cache = JSON.parse(sessionStorage.getItem(RATINGS_CACHE_KEY) || 'null');
+    if (cache && Date.now() - cache.t < 5 * 60 * 1000) {
+      RATINGS = cache.data;
+      decorateCardRatings();
+      return;
+    }
+  } catch (e) {
+    /* sessionStorage indisponibil */
+  }
+  try {
+    const randuri = await MKDB.select('recenzii', 'select=produs_id,stele&limit=10000');
+    const map = {};
+    (randuri || []).forEach((r) => {
+      if (!map[r.produs_id]) map[r.produs_id] = { suma: 0, numar: 0 };
+      map[r.produs_id].suma += Number(r.stele) || 0;
+      map[r.produs_id].numar += 1;
+    });
+    RATINGS = map;
+    try {
+      sessionStorage.setItem(RATINGS_CACHE_KEY, JSON.stringify({ t: Date.now(), data: map }));
+    } catch (e) {}
+    decorateCardRatings();
+  } catch (e) {
+    /* tabela nu există încă sau nu e internet — cardurile rămân fără stele */
+  }
+}
+
+/* ---------- 10.4 Recenzii pe produs.html ----------
+   Supabase, tabela `recenzii` (produs_id, nume, stele, text, created_at).
+   Textul e afișat escapat (fără HTML), o singură recenzie per produs per dispozitiv. */
+const REVIEWS_SENT_KEY = 'mktech_recenzii_trimise';
+
+function initProductReviews(p) {
+  const root = $('[data-product-reviews]');
+  if (!root) return;
+  const trimise = () => {
+    const v = storage.get(REVIEWS_SENT_KEY, []);
+    return Array.isArray(v) ? v : [];
+  };
+
+  root.innerHTML = `
+    <div class="section-head">
+      <div>
+        <h2 class="section-title" id="reviews-title">Recenzii</h2>
+        <p class="reviews__summary" data-reviews-summary hidden></p>
+      </div>
+    </div>
+    <div class="reviews__layout">
+      <div class="reviews__list" data-reviews-list aria-live="polite">
+        <p class="reviews__note">Se încarcă recenziile…</p>
+      </div>
+      <div class="reviews__aside" data-reviews-aside></div>
+    </div>`;
+
+  const list = $('[data-reviews-list]', root);
+  const aside = $('[data-reviews-aside]', root);
+  const summary = $('[data-reviews-summary]', root);
+  const topSummary = $('[data-rating-summary]');
+
+  const formMarkup = () => `
+    <form class="review-form" novalidate data-review-form>
+      <h3 class="review-form__title">Scrie o recenzie</h3>
+      <div class="field">
+        <label class="field__label" for="review-name">Nume</label>
+        <input class="input" id="review-name" type="text" autocomplete="name" maxlength="60" placeholder="Prenume Nume">
+        <p class="field__error" aria-live="polite"></p>
+      </div>
+      <div class="field">
+        <fieldset class="star-input" id="review-stars">
+          <legend class="field__label">Nota ta</legend>
+          <div class="star-input__row">
+            ${[1, 2, 3, 4, 5]
+              .map(
+                (n) => `<input class="star-input__radio visually-hidden" type="radio" name="review-stele" id="review-star-${n}" value="${n}">
+              <label class="star-input__star" for="review-star-${n}" data-star="${n}"><span aria-hidden="true">★</span><span class="visually-hidden">${n === 1 ? '1 stea' : `${n} stele`}</span></label>`
+              )
+              .join('')}
+          </div>
+        </fieldset>
+        <p class="field__error" aria-live="polite"></p>
+      </div>
+      <div class="field">
+        <label class="field__label" for="review-text">Recenzia ta</label>
+        <textarea class="input" id="review-text" rows="4" maxlength="500" placeholder="Ce părere ai despre produs?"></textarea>
+        <p class="field__error" aria-live="polite"></p>
+        <p class="field__hint"><span data-review-count>0 / 500</span></p>
+      </div>
+      <input class="honeypot" type="text" id="review-website" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <button class="btn btn--primary btn--block" type="submit">${icon('check')}<span class="btn__label">Trimite recenzia</span></button>
+      <p class="form-status" data-review-status role="alert" hidden></p>
+    </form>`;
+
+  const dejaTrimisMarkup = () =>
+    `<p class="reviews__thanks">${icon('check')}<span>Ai trimis deja o recenzie pentru acest produs. Mulțumim!</span></p>`;
+
+  const reviewMarkup = (r) => {
+    let data = '';
+    try {
+      data = new Date(r.created_at).toLocaleDateString(LOCALES[CURRENT_LANG] || 'ro-RO', { day: 'numeric', month: 'long', year: 'numeric' });
+    } catch (e) {}
+    const stele = Math.max(1, Math.min(5, Number(r.stele) || 0));
+    return `
+      <article class="review">
+        <header class="review__head">
+          <strong class="review__name" translate="no">${escapeHTML(String(r.nume || '').slice(0, 60))}</strong>
+          ${starsMarkup(stele, 'stars--sm')}
+          ${data ? `<time class="review__date" datetime="${escapeHTML(r.created_at)}">${escapeHTML(data)}</time>` : ''}
+        </header>
+        <p class="review__text" translate="no">${escapeHTML(String(r.text || '').slice(0, 500))}</p>
+      </article>`;
+  };
+
+  const afiseaza = (randuri) => {
+    const numar = randuri.length;
+    if (!numar) {
+      list.innerHTML = '<p class="reviews__note reviews__note--empty">Încă nu există recenzii. Fii primul care spune părerea!</p>';
+      summary.hidden = true;
+      if (topSummary) topSummary.hidden = true;
+      return;
+    }
+    const medie = randuri.reduce((s, r) => s + (Number(r.stele) || 0), 0) / numar;
+    const text = `${pick({ ro: `${formatRating(medie)} din 5`, en: `${formatRating(medie)} out of 5`, es: `${formatRating(medie)} de 5`, de: `${formatRating(medie)} von 5` })} · ${reviewsCountText(numar)}`;
+    summary.innerHTML = `${starsMarkup(medie)}<span>${escapeHTML(text)}</span>`;
+    summary.hidden = false;
+    if (topSummary) {
+      topSummary.innerHTML = `${starsMarkup(medie, 'stars--sm')}<span>${escapeHTML(text)}</span>`;
+      topSummary.hidden = false;
+    }
+    list.innerHTML = randuri.map(reviewMarkup).join('');
+  };
+
+  const leagaFormularul = () => {
+    const form = $('[data-review-form]', aside);
+    if (!form) return;
+    const nume = $('#review-name', form);
+    const text = $('#review-text', form);
+    const fieldset = $('#review-stars', form);
+    const radios = $$('.star-input__radio', form);
+    const stars = $$('.star-input__star', form);
+    const count = $('[data-review-count]', form);
+    const status = $('[data-review-status]', form);
+    const btn = $('[type="submit"]', form);
+
+    const nota = () => {
+      const ales = radios.find((r) => r.checked);
+      return ales ? Number(ales.value) : 0;
+    };
+    const coloreaza = (n) => stars.forEach((s) => s.classList.toggle('is-on', Number(s.dataset.star) <= n));
+    radios.forEach((r) =>
+      r.addEventListener('change', () => {
+        coloreaza(nota());
+        setFieldError(fieldset, '');
+      })
+    );
+    stars.forEach((s) => {
+      s.addEventListener('mouseenter', () => coloreaza(Number(s.dataset.star)));
+      s.addEventListener('mouseleave', () => coloreaza(nota()));
+    });
+    text.addEventListener('input', () => {
+      count.textContent = `${text.value.length} / 500`;
+      setFieldError(text, '');
+    });
+    nume.addEventListener('input', () => setFieldError(nume, ''));
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      status.hidden = true;
+      const n = nota();
+      const valoareNume = nume.value.trim();
+      const valoareText = text.value.trim();
+      const erori = [
+        [nume, valoareNume.length < 2 || valoareNume.length > 60 ? 'Introdu numele tău (2–60 de caractere).' : ''],
+        [fieldset, n < 1 || n > 5 ? 'Alege o notă de la 1 la 5 stele.' : ''],
+        [text, valoareText.length < 10 || valoareText.length > 500 ? 'Recenzia trebuie să aibă între 10 și 500 de caractere.' : ''],
+      ];
+      erori.forEach(([el, msg]) => setFieldError(el, msg));
+      const prima = erori.find(([, msg]) => msg);
+      if (prima) {
+        (prima[0] === fieldset ? radios[0] : prima[0]).focus();
+        return;
+      }
+      if ($('#review-website', form).value) return; // robot
+      if (trimise().includes(p.id)) {
+        aside.innerHTML = dejaTrimisMarkup();
+        return;
+      }
+
+      btn.disabled = true;
+      btn.classList.add('is-loading');
+      try {
+        await MKDB.insert('recenzii', { produs_id: p.id, nume: valoareNume, stele: n, text: valoareText });
+      } catch (err) {
+        btn.disabled = false;
+        btn.classList.remove('is-loading');
+        status.textContent = 'Recenzia nu a putut fi trimisă. Încearcă din nou mai târziu.';
+        status.hidden = false;
+        return;
+      }
+      storage.set(REVIEWS_SENT_KEY, [...trimise(), p.id]);
+      try {
+        sessionStorage.removeItem(RATINGS_CACHE_KEY);
+      } catch (err2) {}
+      aside.innerHTML = `<p class="reviews__thanks">${icon('check')}<span>Mulțumim! Recenzia ta a fost publicată.</span></p>`;
+      incarca();
+    });
+  };
+
+  async function incarca() {
+    try {
+      const randuri = await MKDB.select(
+        'recenzii',
+        `select=nume,stele,text,created_at&produs_id=eq.${encodeURIComponent(p.id)}&order=created_at.desc&limit=200`
+      );
+      afiseaza(Array.isArray(randuri) ? randuri : []);
+      return true;
+    } catch (e) {
+      list.innerHTML = '<p class="reviews__note reviews__note--error">Recenziile nu pot fi încărcate momentan.</p>';
+      summary.hidden = true;
+      return false;
+    }
+  }
+
+  incarca().then((ok) => {
+    if (!ok) return; // fără bază de date, nu afișăm nici formularul
+    if (aside.innerHTML.trim()) return;
+    aside.innerHTML = trimise().includes(p.id) ? dejaTrimisMarkup() : formMarkup();
+    leagaFormularul();
+  });
+}
+
+/* ---------- 10.5 Newsletter (footer, pe toate paginile) ----------
+   Supabase, tabela `abonati` (email unic, created_at). */
+function newsletterMarkup() {
+  return `
+  <section class="newsletter" aria-labelledby="newsletter-title">
+    <div class="container newsletter__inner">
+      <div class="newsletter__intro">
+        <span class="newsletter__icon">${icon('mail')}</span>
+        <h2 class="newsletter__title" id="newsletter-title">Abonează-te la noutăți și oferte MKTech</h2>
+      </div>
+      <form class="newsletter__form" novalidate data-newsletter>
+        <div class="newsletter__row">
+          <label class="visually-hidden" for="newsletter-email">Adresa ta de email</label>
+          <input class="input newsletter__input" id="newsletter-email" type="email" autocomplete="email" maxlength="254" placeholder="Adresa ta de email">
+          <button class="btn newsletter__btn" type="submit"><span class="btn__label">Abonează-mă</span></button>
+        </div>
+        <div class="newsletter__check">
+          <label><input type="checkbox" id="newsletter-acord"> <span>Sunt de acord să primesc emailuri. Mă pot dezabona oricând.</span></label>
+          <a href="confidentialitate.html">Confidențialitate</a>
+        </div>
+        <input class="honeypot" type="text" id="newsletter-website" tabindex="-1" autocomplete="off" aria-hidden="true">
+        <p class="newsletter__msg" data-newsletter-msg role="status" aria-live="polite"></p>
+      </form>
+    </div>
+  </section>`;
+}
+
+function initNewsletter() {
+  const form = $('[data-newsletter]');
+  if (!form) return;
+  const email = $('#newsletter-email', form);
+  const acord = $('#newsletter-acord', form);
+  const msg = $('[data-newsletter-msg]', form);
+  const btn = $('[type="submit"]', form);
+
+  const spune = (text, tip = 'error') => {
+    msg.textContent = text;
+    msg.className = `newsletter__msg${text ? ` is-${tip}` : ''}`;
+  };
+  email.addEventListener('input', () => spune(''));
+  acord.addEventListener('change', () => spune(''));
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const valoare = email.value.trim().toLowerCase();
+    if (!EMAIL_RE.test(valoare) || valoare.length > 254) {
+      spune('Introdu o adresă de email validă.');
+      email.focus();
+      return;
+    }
+    if (!acord.checked) {
+      spune('Bifează acordul ca să te abonezi.');
+      acord.focus();
+      return;
+    }
+    if ($('#newsletter-website', form).value) {
+      spune('Te-ai abonat cu succes. Mulțumim!', 'success'); // robot: nu salvăm nimic
+      return;
+    }
+
+    btn.disabled = true;
+    btn.classList.add('is-loading');
+    try {
+      await MKDB.insert('abonati', { email: valoare });
+      spune('Te-ai abonat cu succes. Mulțumim!', 'success');
+      form.reset();
+    } catch (err) {
+      if (err.status === 409 || err.code === '23505') {
+        spune('Ești deja abonat. Mulțumim!', 'success');
+        form.reset();
+      } else {
+        spune('Abonarea nu a reușit. Încearcă din nou mai târziu.');
+      }
+    } finally {
+      btn.disabled = false;
+      btn.classList.remove('is-loading');
+    }
+  });
+}
+
+/* ---------- 10.6 Spot video (pagina principală) ----------
+   Apare doar dacă CONFIG.videoYoutubeId are un ID valid (11 caractere). */
+function youtubeIdDin(valoare) {
+  const v = String(valoare || '').trim();
+  if (!v) return '';
+  const m = v.match(/(?:youtu\.be\/|[?&]v=|embed\/|shorts\/)([\w-]{11})/);
+  if (m) return m[1];
+  return /^[\w-]{11}$/.test(v) ? v : '';
+}
+
+function initVideoSection() {
+  const slot = $('#video-slot');
+  if (!slot) return;
+  const id = youtubeIdDin(CONFIG.videoYoutubeId);
+  if (!id) {
+    slot.remove();
+    return;
+  }
+  slot.outerHTML = `
+    <section class="section container video-section" aria-labelledby="video-title">
+      <div class="section-head">
+        <div>
+          <span class="eyebrow">${icon('sparkle')} Spot video</span>
+          <h2 class="section-title" id="video-title">Descoperă MKTech</h2>
+        </div>
+      </div>
+      <div class="video-embed">
+        <iframe src="https://www.youtube-nocookie.com/embed/${id}" title="Descoperă MKTech — spot video" loading="lazy"
+          allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+          referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+      </div>
+    </section>`;
+}
+
+/* ---------- 10.7 Întrebări frecvente (faq.html) ----------
+   Acordeonul folosește <details> (merge și fără JS). Un link de forma faq.html#retur
+   deschide direct întrebarea respectivă. */
+function initFaqPage() {
+  if (document.body.dataset.page !== 'faq') return;
+  const deschide = () => {
+    const id = decodeURIComponent(window.location.hash.slice(1));
+    const item = id && document.getElementById(id);
+    if (item && item.tagName === 'DETAILS') {
+      item.open = true;
+      item.scrollIntoView({ block: 'start' });
+    }
+  };
+  deschide();
+  window.addEventListener('hashchange', deschide);
+}
+
+/* ---------- 10.8 Asistent virtual (asistent automat pe bază de reguli, fără AI) ----------
+   Funcționează doar în browser, pe reguli: caută cuvinte-cheie în mesaj (fără diacritice,
+   litere mici) și răspunde cu un text scurt + link spre pagina potrivită, sau recomandă
+   maximum 3 produse reale din PRODUCTS. Conversația NU se trimite nicăieri; istoricul
+   rămâne doar în sessionStorage (se șterge când închizi fila). */
+const ASSISTANT_KEY = 'mktech_asistent';
+
+const ASSISTANT_SUGESTII = ['Cât costă transportul?', 'Cum câștig cupoane?', 'Recomandă-mi un laptop', 'Cum returnez un produs?'];
+
+const ASSISTANT_TEXTE = {
+  bunVenit: 'Bună! Sunt asistentul automat MKTech. Alege o întrebare de mai jos sau scrie-mi ce cauți.',
+  salut: 'Bună! Te pot ajuta cu informații despre produse, transport, plată, retur sau cupoane.',
+  necunoscut:
+    'Nu sunt sigur că am înțeles. Poți să întrebi despre produse, transport, plată, retur sau cupoane, ori să ne scrii pe pagina Contact.',
+  faraProduse: 'Nu am găsit produse în stoc care să corespundă cererii. Uită-te în catalog după alte variante.',
+};
+
+/* subiectele informative, în ordinea în care sunt verificate (primul potrivit câștigă) */
+const ASSISTANT_SUBIECTE = [
+  {
+    re: /\b(retur|returne|returnez|return|refund|rambursa|restitui|devolu|devuel|devolver|reembols|ruckgabe|zuruck|widerruf|umtausch|erstatt)/,
+    text: 'Poți returna un produs în 14 zile de la primire, fără să spui motivul. Scrie-ne la mktech2026@yahoo.com cu numărul comenzii, iar banii îți revin în cel mult 14 zile.',
+    links: [['retur.html', 'Livrare și retur']],
+  },
+  {
+    re: /\b(transport|livrar|livrat|livreaz|curier|expedi|shipping|delivery|deliver|envio|entrega|versand|liefer|zustell)/,
+    text: 'Transportul costă 15 lei și este gratuit pentru comenzile peste 300 lei. Comanda ajunge în 2–5 zile lucrătoare.',
+    links: [['retur.html', 'Livrare și retur']],
+  },
+  {
+    re: /\b(plata|platesc|plati|platit|ramburs\b|card|ordin de plata|payment|pay|paying|pago|pagar|pagas|zahl|bezahl)/,
+    text: 'Poți plăti ramburs, la livrare, sau prin ordin de plată. Nu cerem date de card pe site.',
+    links: [['termeni.html', 'Termeni și condiții']],
+  },
+  {
+    re: /\b(garanti|warrant|guarantee|gewahrleist)/,
+    text: 'Toate produsele au garanție conform legii. Durata garanției este trecută în descrierea fiecărui produs.',
+    links: [['termeni.html', 'Termeni și condiții']],
+  },
+  {
+    re: /\b(tva|vat|iva|mwst|mehrwertsteuer|taxe|taxa|tax|taxes|steuer)\b/,
+    text: 'Da, toate prețurile de pe site sunt în lei și includ TVA.',
+    links: [['lista-preturi.html', 'Listă de prețuri']],
+  },
+  {
+    re: /\b(program|programul|orar|orarul|deschis|inchis|hours|opening|horario|abierto|offnungszeit|geoffnet|offnungszeiten)\b/,
+    text: 'Programul nostru este de luni până vineri, între 08:00 și 14:00.',
+    links: [['contact.html', 'Contact']],
+  },
+  {
+    re: /\b(adresa|adres|sediu|sediul|unde va|unde sunteti|unde sunt|harta|address|where are|location|located|direccion|donde|ubicacion|adresse|standort|wo seid|wo sind|wo ist)/,
+    text: 'Sediul nostru este pe Bulevardul Gării 25, Focșani, județul Vrancea. Harta e pe pagina Contact.',
+    links: [['contact.html', 'Contact']],
+  },
+  {
+    re: /\b(contact\w*|telefon\w*|phone|e-?mail|mail|suna|sunati|call|llamar|correo|kontakt\w*|anruf\w*)\b/,
+    text: 'Ne poți suna la 0237 212 544, ne poți scrie la mktech2026@yahoo.com sau poți folosi formularul de pe pagina Contact.',
+    links: [['contact.html', 'Contact']],
+  },
+];
+
+const ASSISTANT_CUPON = {
+  re: /\b(cupon|cupoa|coupon|cupón|joc|jocur|game|juego|jugar|spiel|reducer|discount|descuento|rabatt|gutschein|voucher|promo|castig)/,
+  text: 'Pe pagina Joacă și câștigă ai 3 mini-jocuri cu care poți câștiga cupoane de până la −100 lei. Ai 2 încercări, plus una nouă în fiecare zi. Cuponul se introduce în coș sau în formularul de comandă; se aplică un singur cupon pe comandă.',
+  links: [['joc.html', 'Joacă și câștigă']],
+};
+
+const ASSISTANT_COMANDA = {
+  re: /\b(comand|order|ordering|pedido|pedir|compra|comprar|bestell|kaufen|cumpar)/,
+  text: 'Adaugi produsele în coș și completezi datele de livrare. Poți folosi și formularul de comandă de pe pagina Contact. Primești confirmarea pe email.',
+  links: [['cos.html', 'Coșul de cumpărături'], ['faq.html', 'Întrebări frecvente']],
+};
+
+const ASSISTANT_SALUT = /^(salut|buna|hello|hi|hey|hola|hallo|servus|buenas|guten tag|buenos dias|ciao)\b/;
+
+/* cuvinte pentru produse: categorie (cat) și/sau căutare în catalog (q) */
+const ASSISTANT_PRODUSE = [
+  { re: /\b(laptop|laptopuri|notebook|portabil|portatil|macbook|ultrabook)/, cat: 'laptopuri' },
+  { re: /\b(monitor|monitoare|ecran|display|pantalla|bildschirm)/, cat: 'monitoare' },
+  { re: /\b(unitat\w*|desktop\w*|calculator\w*|computer\w*|ordenador\w*|sobremesa|pc|pcs|pc-uri|rechner)\b/, cat: 'unitati' },
+  { re: /\b(mouse|mausul|soarece|raton|maus)\b/, cat: 'periferice', q: 'mouse' },
+  { re: /\b(tastatur|keyboard|teclado)/, cat: 'periferice', q: 'tastatura' },
+  { re: /\b(imprimant|printer|impresora|drucker)/, cat: 'periferice', q: 'imprimanta' },
+  { re: /\b(scaner|scanner|escaner)/, cat: 'periferice', q: 'scanner' },
+  { re: /\b(camera|webcam|kamera)/, cat: 'periferice', q: 'camera' },
+  { re: /\b(boxe|difuzo|speaker|altavo|lautsprecher)/, cat: 'periferice', q: 'boxe' },
+  { re: /\b(periferic|peripheral|periferico|peripherie)/, cat: 'periferice' },
+  { re: /\b(hartie|paper|papel|papier)/, cat: 'consumabile', q: 'hartie' },
+  { re: /\b(pix|pixuri|pen|pens|boligrafo|kugelschreiber)\b/, cat: 'consumabile', q: 'pixuri' },
+  { re: /\b(creion|pencil|lapiz|bleistift)/, cat: 'consumabile', q: 'creioane' },
+  { re: /\b(caiet|cuaderno|heft)/, cat: 'consumabile', q: 'caiete' },
+  { re: /\b(dosar|folder|carpeta|mappe)/, cat: 'consumabile', q: 'dosare' },
+  { re: /\b(cartus|cerneala|ink|cartridge|cartucho|patrone|toner)/, cat: 'consumabile', q: 'cartus' },
+  { re: /\b(consumabil|rechizit|supplies|consumible|verbrauchsmaterial|birotica|papeleria|burobedarf)/, cat: 'consumabile' },
+  { re: /\b(hp|dell|lenovo|apple|asus|acer|samsung|philips|eizo|razer|logitech|brother|canon|bic|oxford|polk|iriscan|hiro)\b/, brand: true },
+];
+
+/* „laptop sub 3000”, „monitor între 700 și 1000 lei”, „under 500”, „unter 2000” … */
+function assistantPret(text) {
+  const numar = (s) => parseInt(String(s).replace(/[.\s]/g, ''), 10);
+  const N = '(\\d{1,3}(?:[.\\s]\\d{3})+|\\d+)';
+  const intre = text.match(new RegExp(`(?:intre|between|entre|zwischen)\\s*${N}\\s*(?:lei|ron)?\\s*(?:si|and|y|und|-)\\s*${N}`));
+  if (intre) {
+    const a = numar(intre[1]);
+    const b = numar(intre[2]);
+    return { min: Math.min(a, b), max: Math.max(a, b) };
+  }
+  const max = text.match(new RegExp(`(?:sub|pana la|pana in|maxim(?:um)?|cel mult|max|under|below|less than|up to|cheaper than|menos de|hasta|bajo|por debajo de|unter|bis|hochstens|maximal|weniger als)\\s*${N}`));
+  const min = text.match(new RegExp(`(?:peste|minim(?:um)?|cel putin|over|above|more than|at least|mas de|desde|uber|ab|mindestens|mehr als)\\s*${N}`));
+  return { min: min ? numar(min[1]) : null, max: max ? numar(max[1]) : null };
+}
+
+function assistantRecomandari(text) {
+  const potrivire = ASSISTANT_PRODUSE.find((k) => k.re.test(text));
+  if (!potrivire) return null;
+
+  let candidati;
+  let cat = potrivire.cat || '';
+  if (potrivire.brand) {
+    const brand = text.match(potrivire.re)[1];
+    candidati = searchProducts(brand);
+    cat = '';
+  } else if (potrivire.q) {
+    candidati = searchProducts(potrivire.q).filter((p) => p.category === cat);
+    if (!candidati.length) candidati = productsInCategory(cat);
+  } else {
+    candidati = productsInCategory(cat);
+  }
+
+  const { min, max } = assistantPret(text);
+  const doarReduceri = /\b(reducer|redus|oferta|discount|sale|descuento|oferta|rabatt|angebot)/.test(text);
+  let lista = candidati.filter(
+    (p) => inStock(p) && (min === null || p.price >= min) && (max === null || p.price <= max) && (!doarReduceri || p.oldPrice)
+  );
+
+  if (max !== null || min !== null) {
+    /* cu buget: cele mai apropiate de buget primele */
+    lista.sort((a, b) => (max !== null ? b.price - a.price : a.price - b.price));
+  } else if (!potrivire.q && !potrivire.brand) {
+    /* fără preț: întâi produsele recomandate de pe prima pagină, apoi ordinea din catalog */
+    const rang = (p) => (FEATURED_IDS.includes(p.id) ? FEATURED_IDS.indexOf(p.id) : 100 + PRODUCTS.indexOf(p));
+    lista.sort((a, b) => rang(a) - rang(b));
+  }
+  lista = lista.slice(0, 3);
+
+  const linkCatalog = [[cat ? `produse.html#${cat}` : 'produse.html', cat ? 'Vezi toată categoria' : 'Toate produsele']];
+  if (!lista.length) return { text: ASSISTANT_TEXTE.faraProduse, links: linkCatalog };
+
+  const pret = (v) => formatPrice(v);
+  let intro;
+  if (min !== null && max !== null) {
+    intro = pick({
+      ro: `Iată câteva produse între ${pret(min)} și ${pret(max)}:`,
+      en: `Here are some products between ${pret(min)} and ${pret(max)}:`,
+      es: `Aquí tienes algunos productos entre ${pret(min)} y ${pret(max)}:`,
+      de: `Hier sind einige Produkte zwischen ${pret(min)} und ${pret(max)}:`,
+    });
+  } else if (max !== null) {
+    intro = pick({
+      ro: `Iată câteva produse de până la ${pret(max)}:`,
+      en: `Here are some products up to ${pret(max)}:`,
+      es: `Aquí tienes algunos productos de hasta ${pret(max)}:`,
+      de: `Hier sind einige Produkte bis ${pret(max)}:`,
+    });
+  } else if (min !== null) {
+    intro = pick({
+      ro: `Iată câteva produse de peste ${pret(min)}:`,
+      en: `Here are some products over ${pret(min)}:`,
+      es: `Aquí tienes algunos productos de más de ${pret(min)}:`,
+      de: `Hier sind einige Produkte über ${pret(min)}:`,
+    });
+  } else {
+    intro = 'Îți recomand aceste produse, toate în stoc:';
+  }
+  return { text: intro, products: lista.map((p) => p.id), links: linkCatalog };
+}
+
+/* răspunsul asistentului: { text, links?: [[href, eticheta]], products?: [id] } */
+function assistantRaspuns(mesaj) {
+  const text = normalizeText(mesaj).replace(/[?!.,;:¿¡"()]/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!text) return { text: ASSISTANT_TEXTE.necunoscut, links: [['contact.html', 'Contact']] };
+
+  const subiect = ASSISTANT_SUBIECTE.find((s) => s.re.test(text));
+  if (subiect) return subiect;
+
+  const recomandari = assistantRecomandari(text);
+  if (recomandari) return recomandari;
+
+  if (ASSISTANT_CUPON.re.test(text)) return ASSISTANT_CUPON;
+  if (ASSISTANT_COMANDA.re.test(text)) return ASSISTANT_COMANDA;
+  if (ASSISTANT_SALUT.test(text)) return { text: ASSISTANT_TEXTE.salut };
+  return { text: ASSISTANT_TEXTE.necunoscut, links: [['contact.html', 'Contact']] };
+}
+
+function initAssistant() {
+  if ($('[data-assistant]')) return;
+  const page = document.body.dataset.page || '';
+  const compact = page === 'cos' || page === 'joc';
+  const t = (s) => translateString(s) || s;
+
+  document.body.insertAdjacentHTML(
+    'beforeend',
+    `<div class="assistant${compact ? ' assistant--compact' : ''}" data-assistant>
+      <button class="assistant__fab" type="button" aria-expanded="false" aria-controls="assistant-panel" aria-label="Deschide asistentul MKTech" title="Asistent MKTech">
+        ${icon('chat')}
+      </button>
+      <section class="assistant__panel" id="assistant-panel" role="dialog" aria-modal="false" aria-labelledby="assistant-title" hidden>
+        <header class="assistant__head">
+          <span class="assistant__avatar">${icon('chat')}</span>
+          <div class="assistant__heading">
+            <h2 class="assistant__title" id="assistant-title">Asistent MKTech</h2>
+            <p class="assistant__sub">asistent automat</p>
+          </div>
+          <button class="assistant__close" type="button" aria-label="Închide asistentul">${icon('close')}</button>
+        </header>
+        <div class="assistant__log" role="log" aria-live="polite"></div>
+        <div class="assistant__chips">
+          ${ASSISTANT_SUGESTII.map((s) => `<button class="assistant__chip" type="button">${escapeHTML(s)}</button>`).join('')}
+        </div>
+        <form class="assistant__form" autocomplete="off">
+          <label class="visually-hidden" for="assistant-input">Scrie întrebarea ta</label>
+          <input class="assistant__input" id="assistant-input" type="text" maxlength="200" placeholder="Scrie întrebarea ta…" enterkeyhint="send">
+          <button class="assistant__send" type="submit" aria-label="Trimite întrebarea">${icon('send')}</button>
+        </form>
+      </section>
+    </div>`
+  );
+
+  const wrap = $('[data-assistant]');
+  const fab = $('.assistant__fab', wrap);
+  const panel = $('.assistant__panel', wrap);
+  const log = $('.assistant__log', wrap);
+  const form = $('.assistant__form', wrap);
+  const input = $('.assistant__input', wrap);
+  const mobil = window.matchMedia('(max-width: 599px)');
+
+  /* istoricul: doar în sesiune */
+  const istoric = () => {
+    try {
+      const v = JSON.parse(sessionStorage.getItem(ASSISTANT_KEY) || '[]');
+      return Array.isArray(v) ? v : [];
+    } catch (e) {
+      return [];
+    }
+  };
+  const salveaza = (lista) => {
+    try {
+      sessionStorage.setItem(ASSISTANT_KEY, JSON.stringify(lista.slice(-40)));
+    } catch (e) {}
+  };
+
+  const mesajMarkup = (m) => {
+    if (m.from === 'user') return `<div class="msg msg--user" translate="no"><p>${escapeHTML(m.text)}</p></div>`;
+    const produse = (m.products || []).map(productById).filter(Boolean);
+    return `<div class="msg msg--bot">
+      <p>${escapeHTML(t(m.text))}</p>
+      ${
+        produse.length
+          ? `<ul class="msg__products">${produse
+              .map(
+                (p) => `<li><a class="msg__product" href="produs.html?id=${encodeURIComponent(p.id)}">
+                  <img src="${productImages(p)[0]}" alt="" width="1200" height="1000" loading="lazy" onerror="imgFallback(this)">
+                  <span class="msg__product-name">${escapeHTML(productName(p))}</span>
+                  <strong class="msg__product-price">${formatPrice(p.price)}</strong>
+                </a></li>`
+              )
+              .join('')}</ul>`
+          : ''
+      }
+      ${
+        m.links && m.links.length
+          ? `<p class="msg__links">${m.links
+              .map(([href, label]) => `<a href="${escapeHTML(href)}">${escapeHTML(t(label))} ${icon('arrowRight')}</a>`)
+              .join('')}</p>`
+          : ''
+      }
+    </div>`;
+  };
+
+  const deseneaza = () => {
+    const lista = istoric();
+    if (!lista.length) lista.push({ from: 'bot', text: ASSISTANT_TEXTE.bunVenit });
+    log.innerHTML = lista.map(mesajMarkup).join('');
+    log.scrollTop = log.scrollHeight;
+  };
+
+  const adauga = (mesaj) => {
+    const lista = istoric();
+    if (!lista.length) lista.push({ from: 'bot', text: ASSISTANT_TEXTE.bunVenit });
+    lista.push(mesaj);
+    salveaza(lista);
+    log.insertAdjacentHTML('beforeend', mesajMarkup(mesaj));
+    log.scrollTop = log.scrollHeight;
+  };
+
+  const intreaba = (text) => {
+    const curat = String(text || '').trim().slice(0, 200);
+    if (!curat) return;
+    adauga({ from: 'user', text: curat });
+    const r = assistantRaspuns(curat);
+    window.setTimeout(() => adauga({ from: 'bot', text: r.text, links: r.links || [], products: r.products || [] }), 250);
+  };
+
+  const deschis = () => !panel.hidden;
+  const seteaza = (open) => {
+    panel.hidden = !open;
+    wrap.classList.toggle('is-open', open);
+    fab.setAttribute('aria-expanded', String(open));
+    fab.setAttribute('aria-label', open ? 'Închide asistentul' : 'Deschide asistentul MKTech');
+    document.body.classList.toggle('assistant-locked', open && mobil.matches);
+    if (open) {
+      deseneaza();
+      input.focus({ preventScroll: true });
+    }
+  };
+
+  fab.addEventListener('click', () => {
+    seteaza(!deschis());
+    if (!deschis()) fab.focus();
+  });
+  $('.assistant__close', wrap).addEventListener('click', () => {
+    seteaza(false);
+    fab.focus();
+  });
+  wrap.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && deschis()) {
+      seteaza(false);
+      fab.focus();
+    }
+  });
+  $$('.assistant__chip', wrap).forEach((chip) => chip.addEventListener('click', () => intreaba(chip.textContent)));
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    intreaba(input.value);
+    input.value = '';
+  });
+  mobil.addEventListener('change', () => document.body.classList.toggle('assistant-locked', deschis() && mobil.matches));
+
+  /* butonul rotund se ascunde cât timp ar acoperi un buton important
+     (Plasează comanda, Trimite comanda, butoanele din joc, Adaugă în coș pe pagina produsului) */
+  const IMPORTANTE = '[data-checkout], .order-submit, #game-root button, #game-root a.btn, .purchase__add, .newsletter__btn, .won-coupon__actions .btn, [data-filter-reset], .catalog-filters__toggle, .review-form button[type=submit], .contact-form button[type=submit], .order-form button';
+  let programat = false;
+  const verificaSuprapunerea = () => {
+    programat = false;
+    if (deschis()) {
+      wrap.classList.remove('is-tucked');
+      return;
+    }
+    const r = fab.getBoundingClientRect();
+    const margine = 6;
+    const acopera = $$(IMPORTANTE).some((el) => {
+      const b = el.getBoundingClientRect();
+      if (!b.width || !b.height) return false;
+      return b.left < r.right + margine && b.right > r.left - margine && b.top < r.bottom + margine && b.bottom > r.top - margine;
+    });
+    wrap.classList.toggle('is-tucked', acopera);
+  };
+  const programeaza = () => {
+    if (programat) return;
+    programat = true;
+    requestAnimationFrame(verificaSuprapunerea);
+  };
+  window.addEventListener('scroll', programeaza, { passive: true });
+  window.addEventListener('resize', programeaza);
+  document.addEventListener('click', () => setTimeout(programeaza, 60));
+  setTimeout(programeaza, 300);
 }
 
 /* =====================================================================
@@ -4399,6 +5720,10 @@ function init() {
   const page = document.body.dataset.page;
   if (pages[page]) pages[page]();
   initZoomImages(); // imaginile care se deschid mărite (organigrame etc.)
+  initFaqPage();
+  initNewsletter();
+  loadCardRatings();
+  initAssistant();
 
   applyLanguage(); // traduce pagina (și tot ce apare ulterior) în limba aleasă
 }

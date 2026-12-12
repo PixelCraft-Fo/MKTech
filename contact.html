@@ -24,93 +24,44 @@
     <header class="page-head">
       <h1 class="page-title">Contact</h1>
       <p class="page-subtitle">Ai o întrebare despre un produs sau despre firma noastră? Scrie-ne prin formularul de mai jos sau folosește datele de contact.</p>
+      <p class="page-faq-link"><span data-icon="info"></span> <span>Ai o întrebare? Vezi</span> <a href="faq.html">Întrebările frecvente</a></p>
     </header>
 
-    <div class="section contact-layout">
-      <div>
-        <ul class="contact-list">
-          <li class="contact-item">
-            <span class="contact-item__icon"><span data-icon="mapPin"></span></span>
-            <div>
-              <p class="contact-item__label">Adresă</p>
-              <p class="contact-item__value">Bulevardul Gării 25, Focșani, județul Vrancea</p>
-            </div>
-          </li>
-          <li class="contact-item">
-            <span class="contact-item__icon"><span data-icon="phone"></span></span>
-            <div>
-              <p class="contact-item__label">Telefon</p>
-              <p class="contact-item__value"><a href="tel:+40237212544">0237 212 544</a></p>
-            </div>
-          </li>
-          <li class="contact-item">
-            <span class="contact-item__icon"><span data-icon="mail"></span></span>
-            <div>
-              <p class="contact-item__label">Email</p>
-              <p class="contact-item__value"><a href="mailto:mktech2026@yahoo.com">mktech2026@yahoo.com</a></p>
-            </div>
-          </li>
-          <li class="contact-item">
-            <span class="contact-item__icon"><span data-icon="clock"></span></span>
-            <div>
-              <p class="contact-item__label">Program</p>
-              <p class="contact-item__value">Luni – Vineri, 08:00 – 14:00</p>
-            </div>
-          </li>
-        </ul>
-
-        <!-- Datele de identificare ale firmei: vin din script.js → DATE_FIRMA
-             (aceleași ca în footer; CUI-ul apare automat după ce îl completezi acolo). -->
-        <div data-firma></div>
-      </div>
-
-      <div class="form-card">
-        <h2 class="form-card__title">Trimite-ne un mesaj</h2>
-        <p class="form-card__text">Completează câmpurile de mai jos și îți răspundem cât mai curând.</p>
-
-        <!--
-          ⚠️ FORMULAR DE CONTACT — site static, fără server:
-          momentan formularul doar VALIDEAZĂ datele și afișează un mesaj de succes SIMULAT.
-          Ca să primești mesajele pe email, lipește endpoint-ul Formspree în script.js → CONFIG.contactFormEndpoint
-          (pașii exacți sunt scriși în comentariul de acolo). Nu trebuie să modifici nimic în acest fișier.
-        -->
-        <form class="contact-form" id="contact-form" novalidate>
-          <div class="form-row">
-            <div class="field">
-              <label class="field__label" for="contact-name">Nume</label>
-              <input class="input" id="contact-name" name="nume" type="text" autocomplete="name" required placeholder="Prenume Nume">
-              <p class="field__error" aria-live="polite"></p>
-            </div>
-            <div class="field">
-              <label class="field__label" for="contact-email">Email</label>
-              <input class="input" id="contact-email" name="email" type="email" autocomplete="email" required placeholder="nume@exemplu.ro">
-              <p class="field__error" aria-live="polite"></p>
-            </div>
+    <div class="section contact-info">
+      <ul class="contact-list">
+        <li class="contact-item">
+          <span class="contact-item__icon"><span data-icon="mapPin"></span></span>
+          <div>
+            <p class="contact-item__label">Adresă</p>
+            <p class="contact-item__value">Bulevardul Gării 25, Focșani, județul Vrancea</p>
           </div>
-
-          <div class="field">
-            <label class="field__label" for="contact-message">Mesaj</label>
-            <textarea class="input" id="contact-message" name="mesaj" required maxlength="1000" placeholder="Scrie mesajul tău aici…"></textarea>
-            <p class="field__error" aria-live="polite"></p>
-            <p class="field__hint"><span id="contact-message-count">0 / 1000</span></p>
+        </li>
+        <li class="contact-item">
+          <span class="contact-item__icon"><span data-icon="phone"></span></span>
+          <div>
+            <p class="contact-item__label">Telefon</p>
+            <p class="contact-item__value"><a href="tel:+40237212544">0237 212 544</a></p>
           </div>
+        </li>
+        <li class="contact-item">
+          <span class="contact-item__icon"><span data-icon="mail"></span></span>
+          <div>
+            <p class="contact-item__label">Email</p>
+            <p class="contact-item__value"><a href="mailto:mktech2026@yahoo.com">mktech2026@yahoo.com</a></p>
+          </div>
+        </li>
+        <li class="contact-item">
+          <span class="contact-item__icon"><span data-icon="clock"></span></span>
+          <div>
+            <p class="contact-item__label">Program</p>
+            <p class="contact-item__value">Luni – Vineri, 08:00 – 14:00</p>
+          </div>
+        </li>
+      </ul>
 
-          <!-- câmp ascuns anti-spam (roboții îl completează, oamenii nu îl văd) -->
-          <input class="honeypot" type="text" name="_gotcha" tabindex="-1" autocomplete="off" aria-hidden="true">
-
-          <button class="btn btn--primary btn--lg btn--block" type="submit"><span data-icon="mail"></span> Trimite mesajul</button>
-
-          <p class="demo-note" data-contact-mode="demo"><span data-icon="info"></span><span><strong>Formular demonstrativ.</strong> Mesajele nu sunt încă trimise pe email — formularul verifică datele și afișează o confirmare simulată.</span></p>
-        </form>
-
-        <div class="contact-success" id="contact-success" tabindex="-1" role="status" hidden>
-          <span class="order-success__icon"><span data-icon="check"></span></span>
-          <h2>Mulțumim, <span data-success-name></span>!</h2>
-          <p data-contact-mode="demo">Mesajul tău a fost completat corect. <strong>Simulare:</strong> formularul nu este încă conectat la un serviciu de email, deci mesajul nu a fost trimis.</p>
-          <p data-contact-mode="live" hidden>Mesajul tău a fost trimis. Îți vom răspunde cât mai curând.</p>
-          <button class="btn btn--outline" type="button" data-contact-again>Trimite alt mesaj</button>
-        </div>
-      </div>
+      <!-- Datele de identificare ale firmei: vin din script.js → DATE_FIRMA
+           (aceleași ca în footer; CUI-ul apare automat după ce îl completezi acolo). -->
+      <div data-firma></div>
     </div>
 
     <!-- ===== SITUARE GEOGRAFICĂ =====
@@ -150,11 +101,68 @@
         <div class="order-layout__form" id="order-form-root"></div>
       </div>
     </section>
+
+    <!-- ===== TRIMITE-NE UN MESAJ (la finalul paginii) ===== -->
+    <section class="section contact-message">
+      <div class="form-card">
+        <h2 class="form-card__title">Trimite-ne un mesaj</h2>
+        <p class="form-card__text">Completează câmpurile de mai jos și îți răspundem cât mai curând.</p>
+
+        <!--
+          FORMULAR DE CONTACT: fiecare mesaj se salvează în Supabase, în tabela „mesaje”
+          (Supabase → Table Editor → mesaje). Dacă în script.js → CONFIG.contactFormEndpoint
+          pui un link Formspree, mesajul îți vine și pe email. Logica e în script.js → initContactPage.
+        -->
+        <form class="contact-form" id="contact-form" novalidate>
+          <div class="form-row">
+            <div class="field">
+              <label class="field__label" for="contact-name">Nume</label>
+              <input class="input" id="contact-name" name="nume" type="text" autocomplete="name" required placeholder="Prenume Nume">
+              <p class="field__error" aria-live="polite"></p>
+            </div>
+            <div class="field">
+              <label class="field__label" for="contact-email">Email</label>
+              <input class="input" id="contact-email" name="email" type="email" autocomplete="email" required placeholder="nume@exemplu.ro">
+              <p class="field__error" aria-live="polite"></p>
+            </div>
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="contact-message">Mesaj</label>
+            <textarea class="input" id="contact-message" name="mesaj" required maxlength="1000" placeholder="Scrie mesajul tău aici…"></textarea>
+            <p class="field__error" aria-live="polite"></p>
+            <p class="field__hint"><span id="contact-message-count">0 / 1000</span></p>
+          </div>
+
+          <div class="field checkout-check">
+            <label class="checkout-check__label">
+              <input type="checkbox" id="contact-acord" name="acord">
+              <span>Sunt de acord cu <a href="confidentialitate.html">Politica de confidențialitate</a>.</span>
+            </label>
+            <p class="field__error" aria-live="polite"></p>
+          </div>
+
+          <!-- câmp ascuns anti-spam (roboții îl completează, oamenii nu îl văd) -->
+          <input class="honeypot" type="text" name="_gotcha" id="contact-website" tabindex="-1" autocomplete="off" aria-hidden="true">
+
+          <button class="btn btn--primary btn--lg btn--block" type="submit"><span data-icon="mail"></span> Trimite mesajul</button>
+
+          <p class="form-status" id="contact-status" role="alert" hidden></p>
+        </form>
+
+        <div class="contact-success" id="contact-success" tabindex="-1" role="status" hidden>
+          <span class="order-success__icon"><span data-icon="check"></span></span>
+          <h2 data-success-title>Mulțumim!</h2>
+          <p>Mesajul tău a fost trimis. Îți răspundem cât mai curând.</p>
+          <button class="btn btn--outline" type="button" data-contact-again>Trimite alt mesaj</button>
+        </div>
+      </div>
+    </section>
   </main>
 
   <div id="site-footer"></div>
 
-  <!-- Biblioteci externe folosite DOAR de formularul de comandă (prin CDN) -->
+  <!-- Biblioteci externe folosite de formularul de comandă (prin CDN) -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
   <script src="config.js"></script>
